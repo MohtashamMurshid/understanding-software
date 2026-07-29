@@ -3,6 +3,8 @@
 import { PlusIcon } from "lucide-react";
 import shared from "./artifact-studio.module.css";
 import { ArticleArtifact } from "./article-artifact";
+import { DocumentPlaceholder } from "./document-placeholder";
+import { ChatEmpty, SuggestionChips } from "./studio-empty";
 import type { StudioModel } from "./studio-model";
 import {
   AgentStrip,
@@ -14,10 +16,16 @@ import {
 } from "./studio-parts";
 import styles from "./studio-shell.module.css";
 
-/** Conversation lives in a fixed rail; the document takes the remaining room. */
+/** Centered chat when idle; slides into rail + document once a prompt starts. */
 export function StudioShell({ model }: { readonly model: StudioModel }) {
+  const isIdle = model.messages.length === 0 && !model.isBusy;
+
   return (
-    <main className={`${shared.tokens} ${styles.shell}`}>
+    <main
+      className={`${shared.tokens} ${styles.shell} ${
+        isIdle ? styles.shellIdle : styles.shellSplit
+      }`}
+    >
       <aside className={styles.rail}>
         <header className={styles.railHeader}>
           <a className={shared.brand} href="/">
@@ -33,27 +41,38 @@ export function StudioShell({ model }: { readonly model: StudioModel }) {
           </button>
         </header>
 
-        <AgentStrip busy={model.isBusy} />
+        <div className={styles.agentSlot}>
+          <AgentStrip busy={model.isBusy} />
+        </div>
 
         <div className={styles.feed}>
-          <Conversation model={model} />
+          {isIdle ? <ChatEmpty /> : <Conversation model={model} />}
         </div>
 
         <ErrorNotice message={model.errorMessage} />
 
         <div className={styles.composer}>
-          <Composer model={model} />
+          <div className={styles.composerInner}>
+            <Composer model={model} />
+            {isIdle ? <SuggestionChips onPrompt={model.onPrompt} /> : null}
+          </div>
         </div>
       </aside>
 
-      <section className={styles.workspace}>
+      <section aria-hidden={isIdle} className={styles.workspace}>
         <header className={styles.workspaceHeader}>
           <Breadcrumb model={model} />
-          <DocumentActions model={model} />
+          <div className={styles.workspaceTools}>
+            <DocumentActions model={model} />
+          </div>
         </header>
         <div className={styles.scroll}>
           <div className={styles.page}>
-            <ArticleArtifact artifact={model.artifact} />
+            {model.artifact ? (
+              <ArticleArtifact artifact={model.artifact} />
+            ) : (
+              <DocumentPlaceholder busy={model.isBusy} />
+            )}
           </div>
         </div>
       </section>

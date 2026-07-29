@@ -15,16 +15,11 @@ import {
   PromptInputTextarea,
 } from "@/components/ai-elements/prompt-input";
 import { DotmSquare3 } from "@/components/ui/dotm-square-3";
+import type { Artifact } from "@/lib/artifact-schema";
 import { artifactFromMessage } from "@/lib/field-guide-message";
 import { AgentMessage } from "./agent-message";
 import styles from "./artifact-studio.module.css";
 import type { StudioModel } from "./studio-model";
-
-const SUGGESTED_PROMPTS = [
-  "How does a database index work?",
-  "What happens when I type a URL?",
-  "Explain a compiler from first principles.",
-];
 
 export function AgentStrip({ busy }: { readonly busy: boolean }) {
   return (
@@ -41,12 +36,7 @@ export function AgentStrip({ busy }: { readonly busy: boolean }) {
 
 export function Conversation({ model }: { readonly model: StudioModel }) {
   if (model.messages.length === 0) {
-    return (
-      <>
-        <Welcome onPrompt={model.onPrompt} />
-        {model.isBusy ? <WorkingIndicator /> : null}
-      </>
-    );
+    return model.isBusy ? <WorkingIndicator /> : null;
   }
 
   return (
@@ -84,7 +74,7 @@ export function Conversation({ model }: { readonly model: StudioModel }) {
 function ArtifactActivity({
   artifact,
 }: {
-  readonly artifact: StudioModel["artifact"];
+  readonly artifact: Artifact;
 }) {
   const sectionStates = new Map(
     artifact.sectionStates.map((state) => [state.sectionId, state]),
@@ -177,37 +167,25 @@ export function DocumentActions({ model }: { readonly model: StudioModel }) {
         <DownloadIcon />
         <span>Export .md</span>
       </button>
+      <button
+        disabled={!model.canExport}
+        onClick={model.onDownloadDocx}
+        type="button"
+      >
+        <FileTextIcon />
+        <span>Export .docx</span>
+      </button>
     </div>
   );
 }
 
 export function Breadcrumb({ model }: { readonly model: StudioModel }) {
+  const title = model.artifact?.title ?? "Untitled";
   return (
     <div className={styles.breadcrumb}>
       <span className={styles.breadcrumbPath}>
-        {model.chapterLabel} / {model.artifact.title}
+        {model.chapterLabel} / {title}
       </span>
-    </div>
-  );
-}
-
-function Welcome({ onPrompt }: { readonly onPrompt: (prompt: string) => void }) {
-  return (
-    <div className={styles.welcome}>
-      <p className={styles.overline}>CREATE AN ILLUSTRATED CHAPTER</p>
-      <h1>Turn a question into a document.</h1>
-      <p>
-        One model writes the explanation and creates the illustration briefs. A
-        built-in image tool renders the figures, all inside this Next.js app.
-      </p>
-      <div className={styles.suggestions}>
-        {SUGGESTED_PROMPTS.map((prompt) => (
-          <button key={prompt} onClick={() => onPrompt(prompt)} type="button">
-            {prompt}
-            <ArrowUpIcon />
-          </button>
-        ))}
-      </div>
     </div>
   );
 }

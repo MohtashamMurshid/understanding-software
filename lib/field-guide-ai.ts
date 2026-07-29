@@ -62,7 +62,7 @@ conclusion about the writing process.`;
 const IMAGE_STYLE = `Create an explanatory technical field-guide diagram in the exact
 visual language of a precise SVG drafting plate.
 
-Use only cobalt blue (#1747ff), pale cobalt tints, and a warm off-white (#f8f7f2)
+Use only cobalt blue (#1747ff), pale cobalt tints, and a white
 background. Build the subject from clean outlined geometry using isometric projection,
 orthographic cutaways, exploded layers, cross-sections, grids, dotted axes, hatching,
 small circular nodes, measurement ticks, and thin leader lines where useful. Use
@@ -73,10 +73,7 @@ The result must look like a carefully authored vector schematic from an industri
 design field guide: flat, exact, diagrammatic, restrained, and highly legible. It must
 not look painterly, photographic, cinematic, hand-drawn, glossy, volumetrically
 rendered, or like generic 3D illustration. No gradients, shadows, paper texture, warm
-red, black ink, decorative scenery, or stock-art styling.
-
-Do not draw text, labels, letters, numbers, logos, watermarks, brand marks, UI copy,
-or signatures. Communicate the system entirely through geometry and composition.`;
+red, black ink, decorative scenery, or stock-art styling.`;
 
 type WorkflowInput = {
   existingArtifact?: Artifact;

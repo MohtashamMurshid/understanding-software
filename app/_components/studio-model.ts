@@ -8,7 +8,8 @@ import type { FieldGuideMessage } from "@/lib/field-guide-message";
  * AgentChat; the shell and parts are presentation only.
  */
 export type StudioModel = {
-  readonly artifact: Artifact;
+  /** Null until the model emits the first artifact plan. */
+  readonly artifact: Artifact | null;
   readonly canExport: boolean;
   readonly chapterLabel: string;
   readonly copied: boolean;
@@ -18,6 +19,7 @@ export type StudioModel = {
   readonly onCancel: () => void;
   readonly onCopy: () => void;
   readonly onDownload: () => void;
+  readonly onDownloadDocx: () => void;
   readonly onPrompt: (prompt: string) => void;
   readonly onReset: () => void;
   readonly onSubmit: (message: PromptInputMessage) => void;

@@ -106,5 +106,5 @@ export function artifactFromMessage(
 }
 
 export function isArtifactComplete(artifact: Artifact): boolean {
-  return artifact.generation.phase === "complete";
+  return artifact.generation?.phase === "complete";
 }

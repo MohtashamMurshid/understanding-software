@@ -75,13 +75,13 @@ export default function HomePage() {
             </Link>
           </div>
 
-          <SystemLandscape className={styles.landscapeDiagram} />
+          <KeyswitchSection className={styles.landscapeDiagram} />
 
           <div className={`${styles.caption} ${styles.captionTwo}`}>
             <span>FIG.002</span>
             <p>
-              Software is less like a single machine and more like a landscape of
-              decisions, dependencies, and feedback loops.
+              Nothing is software until something physical says so — a spring returns,
+              two contacts touch, and a closed circuit becomes a number to read.
             </p>
           </div>
         </div>
@@ -91,44 +91,44 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section className={styles.chapter} id="chapter-01">
+      <section className={styles.chapter} id="studio">
         <div className={styles.chapterRule}>
           <span aria-hidden="true" className={styles.chapterDots} />
-          <span className={styles.chapterRuleLabel}>Understanding Software</span>
+          <span className={styles.chapterRuleLabel}>Artifact Studio</span>
           <span aria-hidden="true" className={styles.chapterDots} />
         </div>
 
         <div className={styles.chapterGrid}>
-          <KeyswitchSection className={styles.chapterFigure} />
+          <SystemLandscape className={styles.chapterFigure} />
 
           <aside className={styles.chapterPanel}>
-            <p className={styles.eyebrow}>Chapter 01 / Input</p>
-            <h2>Nothing is software until something physical says so.</h2>
+            <p className={styles.eyebrow}>How it works / Ask → illustrate</p>
+            <h2>Bring a question. Leave with a field guide.</h2>
             <p>
-              Every program begins outside itself: a spring returns, two contacts touch,
-              and a circuit that was open is briefly closed. Only then does a number
-              exist for software to read.
+              The studio turns a half-formed curiosity into a long-form artifact:
+              structured sections, precise prose, and diagrams like this cost surface —
+              where one hard problem sits above the ridges and baselines that shape it.
             </p>
             <p>
-              This chapter follows that number from the board to the screen — and back
-              out to your eye.
+              Ask about a concept, a stack, or a line of code. The guide plans the
+              structure, writes the sections, and draws the figures with you.
             </p>
             <Link className={styles.panelCta} href="/chat">
-              Read chapter 01
+              Open the studio
               <span aria-hidden="true">→</span>
             </Link>
             <p className={styles.panelAside}>
-              Rather start with a question?{" "}
-              <Link href="/chat">Ask the guide instead</Link>
+              Not sure where to begin?{" "}
+              <Link href="/chat">Ask the guide anything</Link>
             </p>
           </aside>
         </div>
 
         <div className={styles.contents}>
           <span className={styles.contentsVersion}>V1.0</span>
-          <span className={styles.contentsTitle}>Table of contents.</span>
+          <span className={styles.contentsTitle}>Ask · plan · illustrate · revise.</span>
           <span aria-hidden="true" className={styles.contentsLine} />
-          <span className={styles.contentsMeta}>Progress · 04 figures</span>
+          <span className={styles.contentsMeta}>Sample figure · cost surface</span>
         </div>
       </section>
 

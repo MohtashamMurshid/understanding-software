@@ -10,7 +10,6 @@ import {
   isArtifactComplete,
   type FieldGuideMessage,
 } from "@/lib/field-guide-message";
-import { DEMO_ARTIFACT } from "./article-artifact";
 import type { StudioModel } from "./studio-model";
 import { StudioShell } from "./studio-shell";
 
@@ -30,9 +29,8 @@ export function AgentChat() {
   const [copied, setCopied] = useState(false);
 
   const isBusy = status === "submitted" || status === "streaming";
-  const artifact = artifactFromMessages(messages) ?? DEMO_ARTIFACT;
-  const hasGeneratedArtifact = artifact !== DEMO_ARTIFACT;
-  const canExport = hasGeneratedArtifact && isArtifactComplete(artifact);
+  const artifact = artifactFromMessages(messages) ?? null;
+  const canExport = artifact !== null && isArtifactComplete(artifact);
 
   const sendPrompt = async (text: string) => {
     if (text.trim().length === 0 || isBusy) return;
@@ -51,19 +49,42 @@ export function AgentChat() {
   };
 
   const copyArtifact = async () => {
-    if (!canExport) return;
+    if (!artifact || !canExport) return;
     await navigator.clipboard.writeText(artifactToMarkdown(artifact));
     setCopied(true);
     window.setTimeout(() => setCopied(false), 1500);
   };
 
   const downloadArtifact = () => {
-    if (!canExport) return;
+    if (!artifact || !canExport) return;
     const blob = new Blob([artifactToMarkdown(artifact)], { type: "text/markdown" });
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement("a");
     anchor.href = url;
     anchor.download = `${slugify(artifact.title)}.md`;
+    anchor.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const downloadArtifactDocx = async () => {
+    if (!artifact || !canExport) return;
+    const filename = `${slugify(artifact.title)}.docx`;
+    const response = await fetch("/api/export/docx", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        filename,
+        markdown: artifactToMarkdown(artifact),
+      }),
+    });
+    if (!response.ok) {
+      throw new Error("Failed to export DOCX.");
+    }
+    const blob = await response.blob();
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = filename;
     anchor.click();
     URL.revokeObjectURL(url);
   };
@@ -77,11 +98,7 @@ export function AgentChat() {
   const model: StudioModel = {
     artifact,
     canExport,
-    chapterLabel: hasGeneratedArtifact
-      ? artifact.generation.phase === "complete"
-        ? "GENERATED ARTIFACT"
-        : "BUILDING ARTIFACT"
-      : "FIELD GUIDE / PROTOTYPE",
+    chapterLabel: chapterLabelFor(artifact, isBusy),
     copied,
     errorMessage: error?.message,
     isBusy,
@@ -89,6 +106,7 @@ export function AgentChat() {
     onCancel: () => void stop(),
     onCopy: () => void copyArtifact(),
     onDownload: downloadArtifact,
+    onDownloadDocx: () => void downloadArtifactDocx(),
     onPrompt: (prompt) => void sendPrompt(prompt),
     onReset: reset,
     onSubmit: (message) => void handleSubmit(message),
@@ -96,6 +114,18 @@ export function AgentChat() {
   };
 
   return <StudioShell model={model} />;
+}
+
+function chapterLabelFor(
+  artifact: Artifact | null,
+  isBusy: boolean,
+): string {
+  if (!artifact) {
+    return isBusy ? "COMPOSING CHAPTER" : "NEW CHAPTER";
+  }
+  if (artifact.generation.phase === "complete") return "GENERATED ARTIFACT";
+  if (artifact.generation.phase === "error") return "NEEDS ATTENTION";
+  return "BUILDING ARTIFACT";
 }
 
 function artifactToMarkdown(artifact: Artifact): string {

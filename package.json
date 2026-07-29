@@ -12,6 +12,7 @@
     "@ai-sdk/google": "^4.0.27",
     "@ai-sdk/openai": "^4.0.23",
     "@ai-sdk/react": "^4.0.44",
+    "@mohtasham/md-to-docx": "^3.0.0",
     "@radix-ui/react-use-controllable-state": "^1.2.2",
     "@rive-app/react-webgl2": "^4.30.0",
     "@shikijs/core": "^4.1.0",

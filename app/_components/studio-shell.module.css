@@ -1,10 +1,30 @@
 .shell {
+  --rail-width: clamp(320px, 25vw, 400px);
   display: grid;
-  grid-template-columns: clamp(320px, 25vw, 400px) minmax(0, 1fr);
+  grid-template-columns: var(--rail-width) minmax(0, 1fr);
   width: 100vw;
   height: 100dvh;
   overflow: hidden;
   background: var(--canvas);
+  transition: grid-template-columns 560ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.shellIdle {
+  grid-template-columns: 1fr 0fr;
+  background:
+    radial-gradient(ellipse 70% 50% at 50% 0%, var(--blue-pale), transparent 70%),
+    var(--canvas);
+}
+
+.shellSplit {
+  grid-template-columns: var(--rail-width) minmax(0, 1fr);
+}
+
+.workspaceTools {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 10px;
 }
 
 .rail {
@@ -15,6 +35,14 @@
   flex-direction: column;
   border-right: 1px solid var(--line);
   background: var(--paper);
+  transition:
+    background 420ms ease,
+    border-color 420ms ease;
+}
+
+.shellIdle .rail {
+  border-right-color: transparent;
+  background: transparent;
 }
 
 .railHeader {
@@ -25,6 +53,37 @@
   justify-content: space-between;
   padding: 0 var(--gutter);
   border-bottom: 1px solid var(--line);
+  overflow: hidden;
+  transition:
+    height 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 280ms ease,
+    border-color 420ms ease,
+    padding 420ms ease;
+}
+
+.shellIdle .railHeader {
+  height: 0;
+  padding-top: 0;
+  padding-bottom: 0;
+  border-bottom-color: transparent;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.agentSlot {
+  flex: 0 0 auto;
+  overflow: hidden;
+  max-height: 80px;
+  opacity: 1;
+  transition:
+    max-height 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 280ms ease;
+}
+
+.shellIdle .agentSlot {
+  max-height: 0;
+  opacity: 0;
+  pointer-events: none;
 }
 
 .feed {
@@ -32,12 +91,42 @@
   flex: 1;
   overflow-y: auto;
   overscroll-behavior: contain;
+  transition: flex 420ms ease;
+}
+
+.shellIdle .feed {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  overflow: hidden;
+  padding: 0 20px;
 }
 
 .composer {
   flex: 0 0 auto;
   padding: 14px var(--gutter) 18px;
   border-top: 1px solid var(--line);
+  transition:
+    border-color 420ms ease,
+    padding 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    background 420ms ease;
+}
+
+.shellIdle .composer {
+  display: flex;
+  justify-content: center;
+  padding: 0 20px 18vh;
+  border-top-color: transparent;
+  background: transparent;
+}
+
+.composerInner {
+  width: 100%;
+  transition: width 560ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.shellIdle .composerInner {
+  width: min(560px, 100%);
 }
 
 .workspace {
@@ -45,6 +134,18 @@
   min-width: 0;
   min-height: 0;
   flex-direction: column;
+  opacity: 1;
+  transform: translateX(0);
+  transition:
+    opacity 420ms ease 80ms,
+    transform 560ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.shellIdle .workspace {
+  opacity: 0;
+  transform: translateX(28px);
+  pointer-events: none;
+  overflow: hidden;
 }
 
 .workspaceHeader {
@@ -81,22 +182,49 @@
     0 14px 34px -16px rgb(20 30 80 / 22%);
 }
 
+.shellSplit .page {
+  animation: pageIn 520ms 120ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes pageIn {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
 @media (max-width: 900px) {
-  .shell {
+  .shell,
+  .shellSplit {
     grid-template-columns: 1fr;
     height: auto;
     min-height: 100dvh;
     overflow: visible;
+    transition: none;
   }
 
-  .rail {
+  .shellIdle {
+    grid-template-columns: 1fr;
+    min-height: 100dvh;
+  }
+
+  .shellIdle .workspace {
+    display: none;
+  }
+
+  .shellSplit .rail {
     min-height: 100dvh;
     border-right: 0;
     border-bottom: 1px solid var(--line);
   }
 
-  .workspace {
+  .shellSplit .workspace {
     min-height: 100dvh;
+    transform: none;
   }
 
   .scroll {
@@ -108,5 +236,27 @@
 @media (max-width: 560px) {
   .workspaceHeader {
     padding: 0 14px;
+  }
+
+  .shellIdle .composer {
+    padding-bottom: 12vh;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shell,
+  .rail,
+  .railHeader,
+  .agentSlot,
+  .composer,
+  .composerInner,
+  .workspace,
+  .shellSplit .page {
+    transition: none;
+    animation: none;
+  }
+
+  .shellIdle .workspace {
+    transform: none;
   }
 }
