@@ -11,6 +11,24 @@
   --paper: #ffffff;
   --canvas: #eef1f9;
   --bar: 56px;
+  /* Scope the pre-existing AI Elements palette to this light studio rail. */
+  --background: #ffffff;
+  --foreground: #151515;
+  --card: #ffffff;
+  --card-foreground: #151515;
+  --popover: #ffffff;
+  --popover-foreground: #151515;
+  --primary: #1747ff;
+  --primary-foreground: #ffffff;
+  --secondary: #eff2ff;
+  --secondary-foreground: #1747ff;
+  --muted: #eff2ff;
+  --muted-foreground: #6b6b6b;
+  --accent: #dfe6ff;
+  --accent-foreground: #1747ff;
+  --border: color-mix(in srgb, #1747ff 22%, transparent);
+  --input: color-mix(in srgb, #1747ff 22%, transparent);
+  --ring: #1747ff;
   /* Horizontal padding of the conversation column; the rail narrows it. */
   --gutter: clamp(28px, 4vw, 56px);
   color: var(--ink);
@@ -173,110 +191,73 @@
   transform: rotate(45deg);
 }
 
-.activity {
-  padding: 28px var(--gutter);
+.richActivity {
+  display: flex;
   max-width: 720px;
-}
-
-.userMessage {
-  margin: 0 0 28px;
-}
-
-.userMessage span {
-  color: var(--blue);
-  font-family: var(--font-mono);
-  font-size: 9px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
-
-.userMessage p {
-  margin: 8px 0 0;
+  flex-direction: column;
+  gap: 26px;
+  padding: 28px var(--gutter);
   color: var(--ink);
-  font-size: 14px;
-  line-height: 1.5;
 }
 
-.agentActivity {
-  display: grid;
-  gap: 8px;
-  margin-bottom: 24px;
+.messageFrame {
+  min-width: 0;
 }
 
-.orchestratorNote {
-  margin: 0 0 6px;
-  color: var(--mute);
-  font-size: 12px;
-  line-height: 1.5;
+.messageFrame :global(.is-user) {
+  max-width: 88%;
 }
 
-.agentStep {
-  display: grid;
-  grid-template-columns: 28px 1fr auto;
+.messageFrame :global(.is-user) > div {
+  border-radius: 0;
+}
+
+.messageFrame :global(.is-assistant) {
+  max-width: 100%;
+}
+
+.messageFrame pre,
+.messageFrame code {
+  max-width: 100%;
+}
+
+.artifactReady {
+  display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 9px;
+  margin-top: 14px;
   padding: 10px 0;
-  border: 0;
+  border-top: 1px solid var(--line);
   border-bottom: 1px solid var(--line);
-  background: transparent;
-}
-
-.completeStep {
-  border-color: var(--line);
-}
-
-.stepIcon {
-  display: grid;
-  width: 28px;
-  height: 28px;
-  place-items: center;
-  border: 1px solid var(--line);
-  background: var(--blue-faint);
   color: var(--blue);
 }
 
-.stepIcon svg {
-  width: 13px;
+.artifactReady > svg {
+  width: 15px;
+  flex: 0 0 auto;
 }
 
-.agentStep strong,
-.agentStep small {
+.artifactReady strong,
+.artifactReady small {
   display: block;
 }
 
-.agentStep strong {
-  color: var(--ink);
+.artifactReady strong {
   font-size: 11px;
-  font-weight: 550;
+  font-weight: 600;
 }
 
-.agentStep small {
+.artifactReady small {
   margin-top: 2px;
   color: var(--mute);
   font-size: 9px;
-  line-height: 1.3;
-}
-
-.livePill,
-.donePill {
-  padding: 2px 5px;
-  border: 1px solid var(--blue);
-  background: transparent;
-  color: var(--blue);
-  font-family: var(--font-mono);
-  font-size: 7px;
-  letter-spacing: 0.1em;
-}
-
-.donePill {
-  border-color: color-mix(in srgb, var(--blue) 35%, transparent);
-  color: var(--mute);
 }
 
 .working {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 9px;
+  padding: 0 var(--gutter) 22px;
   color: var(--mute);
   font-family: var(--font-mono);
   font-size: 9px;
@@ -284,31 +265,93 @@
   text-transform: uppercase;
 }
 
-.working > span {
-  width: 4px;
-  height: 4px;
-  border-radius: 50%;
-  background: var(--blue);
-  animation: studioPulse 1s infinite alternate;
-}
-
-.working > span:nth-child(2) {
-  animation-delay: 160ms;
-}
-
-.working > span:nth-child(3) {
-  animation-delay: 320ms;
-}
-
 .working p {
-  margin: 0 0 0 5px;
+  margin: 0;
 }
 
-@keyframes studioPulse {
-  to {
-    opacity: 0.25;
-    transform: translateY(-2px);
-  }
+.runActivity {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--paper) 88%, var(--blue) 12%);
+}
+
+.runActivityHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line);
+  color: var(--mute);
+  font-family: var(--font-mono);
+  font-size: 8px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.runActivityList {
+  display: flex;
+  flex-direction: column;
+}
+
+.runActivityItem {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 7px 10px;
+}
+
+.runActivityItem + .runActivityItem {
+  border-top: 1px solid var(--line);
+}
+
+.runActivityIcon {
+  display: grid;
+  width: 16px;
+  height: 16px;
+  place-items: center;
+  color: var(--blue);
+}
+
+.runActivityIcon svg {
+  width: 12px;
+  height: 12px;
+}
+
+.runActivityCopy,
+.runActivityCopy strong,
+.runActivityCopy small {
+  display: block;
+  min-width: 0;
+}
+
+.runActivityCopy strong {
+  overflow: hidden;
+  color: var(--ink);
+  font-size: 10px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.runActivityCopy small {
+  margin-top: 2px;
+  overflow: hidden;
+  color: var(--mute);
+  font-family: var(--font-mono);
+  font-size: 8px;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.runActivityStatus {
+  color: var(--mute);
+  font-family: var(--font-mono);
+  font-size: 7px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 
 .error {

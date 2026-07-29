@@ -94,11 +94,16 @@ export function AgentChat() {
     chapterLabel: hasGeneratedArtifact ? "GENERATED CHAPTER" : "FIELD GUIDE / PROTOTYPE",
     copied,
     errorMessage: agent.error?.message,
+    events: agent.events,
     isBusy,
     messages: agent.data.messages,
     onCancel: requestCancellation,
     onCopy: () => void copyArtifact(),
     onDownload: downloadArtifact,
+    onInputResponses: async (inputResponses) => {
+      cancellationRef.current = { requested: false };
+      await agent.send({ inputResponses });
+    },
     onPrompt: (prompt) => void sendPrompt(prompt),
     onReset: () => void agent.reset(),
     onSubmit: (message) => void handleSubmit(message),

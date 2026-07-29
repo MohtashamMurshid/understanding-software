@@ -1,10 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import {
-  openai,
-  type OpenAIImageModelGenerationOptions,
-} from "@ai-sdk/openai";
+import { google } from "@ai-sdk/google";
 import { generateImage } from "ai";
 import { defineTool } from "eve/tools";
 import { z } from "zod";
@@ -15,34 +12,39 @@ const inputSchema = z.object({
   aspectRatio: z.enum(["landscape", "square", "portrait"]),
 });
 
+function extensionForMediaType(mediaType: string) {
+  switch (mediaType) {
+    case "image/jpeg":
+      return "jpg";
+    case "image/png":
+      return "png";
+    case "image/webp":
+      return "webp";
+    default:
+      throw new Error(`Unsupported generated image media type: ${mediaType}`);
+  }
+}
+
 export default defineTool({
   description:
-    "Generate one final editorial illustration with GPT Image 2 and return its local prototype asset URL.",
+    "Generate one final editorial illustration with Gemini Nano Banana 2 and return its local prototype asset URL.",
   inputSchema,
   async execute({ aspectRatio, id, prompt }, ctx) {
-    const size =
+    const outputAspectRatio =
       aspectRatio === "landscape"
-        ? ("1536x1024" as const)
+        ? ("3:2" as const)
         : aspectRatio === "portrait"
-          ? ("1024x1536" as const)
-          : ("1024x1024" as const);
+          ? ("2:3" as const)
+          : ("1:1" as const);
 
     const result = await generateImage({
       abortSignal: ctx.abortSignal,
-      model: openai.image("gpt-image-2"),
+      model: google.image("gemini-3.1-flash-image"),
       prompt,
-      size,
-      providerOptions: {
-        openai: {
-          background: "opaque",
-          outputCompression: 82,
-          outputFormat: "webp",
-          quality: "medium",
-        } satisfies OpenAIImageModelGenerationOptions,
-      },
+      aspectRatio: outputAspectRatio,
     });
 
-    const filename = `${randomUUID()}.webp`;
+    const filename = `${randomUUID()}.${extensionForMediaType(result.image.mediaType)}`;
     const outputDirectory = join(process.cwd(), "public", "generated");
     await mkdir(outputDirectory, { recursive: true });
     await writeFile(join(outputDirectory, filename), result.image.uint8Array);

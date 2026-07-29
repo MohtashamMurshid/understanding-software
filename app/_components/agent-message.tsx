@@ -108,7 +108,7 @@ function AgentMessagePart({
         >
           <ToolHeader
             state={part.state}
-            title={part.toolName}
+            title={toolTitle(part)}
             toolName={part.toolName}
             type="dynamic-tool"
           />
@@ -124,6 +124,20 @@ function AgentMessagePart({
         </Tool>
       );
   }
+}
+
+function toolTitle(part: EveDynamicToolPart): string {
+  const subagentPrefix = "eve:subagent:";
+  if (part.toolName.startsWith(subagentPrefix)) {
+    return `Subagent · ${humanize(part.toolName.slice(subagentPrefix.length))}`;
+  }
+  return humanize(part.toolName);
+}
+
+function humanize(value: string): string {
+  return value
+    .replace(/[_-]+/g, " ")
+    .replace(/\b\w/g, (character) => character.toUpperCase());
 }
 
 function AttachmentPart({ part }: { readonly part: EveFilePart }) {
