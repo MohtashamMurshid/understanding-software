@@ -1,85 +1,64 @@
 "use client";
 
-import type { UserContent } from "ai";
-import { Client, type HandleMessageStreamEvent } from "eve/client";
-import type { EveMessage } from "eve/react";
-import { useEveAgent } from "eve/react";
-import { useCallback, useRef, useState } from "react";
+import { useChat } from "@ai-sdk/react";
+import { DefaultChatTransport } from "ai";
+import { useState } from "react";
 import type { PromptInputMessage } from "@/components/ai-elements/prompt-input";
-import { artifactSchema, type Artifact } from "@/lib/artifact-schema";
+import type { Artifact } from "@/lib/artifact-schema";
+import {
+  artifactFromMessages,
+  isArtifactComplete,
+  type FieldGuideMessage,
+} from "@/lib/field-guide-message";
 import { DEMO_ARTIFACT } from "./article-artifact";
 import type { StudioModel } from "./studio-model";
 import { StudioShell } from "./studio-shell";
 
-type Cancellation = {
-  requested: boolean;
-  sentTurnId?: string;
-  turnId?: string;
-};
-
 export function AgentChat() {
-  const [session] = useState(() =>
-    new Client({ host: "", preserveCompletedSessions: true }).session(),
+  const [transport] = useState(
+    () => new DefaultChatTransport<FieldGuideMessage>({ api: "/api/chat" }),
   );
-  const cancellationRef = useRef<Cancellation>({ requested: false });
+  const {
+    clearError,
+    error,
+    messages,
+    sendMessage,
+    setMessages,
+    status,
+    stop,
+  } = useChat<FieldGuideMessage>({ transport });
   const [copied, setCopied] = useState(false);
-  const agent = useEveAgent({
-    session,
-    onEvent: useCallback((event: HandleMessageStreamEvent) => {
-      if (event.type === "turn.started") {
-        cancellationRef.current.turnId = event.data.turnId;
-        if (cancellationRef.current.requested) {
-          void session.cancel({ turnId: event.data.turnId });
-        }
-      }
-    }, [session]),
-  });
 
-  const isBusy = agent.status === "submitted" || agent.status === "streaming";
-  const artifact = findLatestArtifact(agent.data.messages) ?? DEMO_ARTIFACT;
+  const isBusy = status === "submitted" || status === "streaming";
+  const artifact = artifactFromMessages(messages) ?? DEMO_ARTIFACT;
   const hasGeneratedArtifact = artifact !== DEMO_ARTIFACT;
+  const canExport = hasGeneratedArtifact && isArtifactComplete(artifact);
 
-  const sendPrompt = async (message: string | UserContent) => {
-    cancellationRef.current = { requested: false };
-    await agent.send({ message, outputSchema: artifactSchema });
+  const sendPrompt = async (text: string) => {
+    if (text.trim().length === 0 || isBusy) return;
+    await sendMessage({ text });
   };
 
   const handleSubmit = async (message: PromptInputMessage) => {
     const text = message.text.trim();
     if ((text.length === 0 && message.files.length === 0) || isBusy) return;
 
-    if (message.files.length === 0) {
-      await sendPrompt(text);
+    if (text.length > 0) {
+      await sendMessage({ files: message.files, text });
       return;
     }
-
-    const parts: UserContent = [];
-    if (text.length > 0) parts.push({ text, type: "text" });
-    for (const file of message.files) {
-      parts.push({
-        data: file.url,
-        filename: file.filename,
-        mediaType: file.mediaType,
-        type: "file",
-      });
-    }
-    await sendPrompt(parts);
-  };
-
-  const requestCancellation = () => {
-    if (!isBusy) return;
-    cancellationRef.current.requested = true;
-    const turnId = cancellationRef.current.turnId;
-    if (turnId) void session.cancel({ turnId });
+    await sendMessage({ files: message.files });
   };
 
   const copyArtifact = async () => {
+    if (!canExport) return;
     await navigator.clipboard.writeText(artifactToMarkdown(artifact));
     setCopied(true);
     window.setTimeout(() => setCopied(false), 1500);
   };
 
   const downloadArtifact = () => {
+    if (!canExport) return;
     const blob = new Blob([artifactToMarkdown(artifact)], { type: "text/markdown" });
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement("a");
@@ -89,56 +68,63 @@ export function AgentChat() {
     URL.revokeObjectURL(url);
   };
 
+  const reset = () => {
+    if (isBusy) void stop();
+    clearError();
+    setMessages([]);
+  };
+
   const model: StudioModel = {
     artifact,
-    chapterLabel: hasGeneratedArtifact ? "GENERATED CHAPTER" : "FIELD GUIDE / PROTOTYPE",
+    canExport,
+    chapterLabel: hasGeneratedArtifact
+      ? artifact.generation.phase === "complete"
+        ? "GENERATED ARTIFACT"
+        : "BUILDING ARTIFACT"
+      : "FIELD GUIDE / PROTOTYPE",
     copied,
-    errorMessage: agent.error?.message,
-    events: agent.events,
+    errorMessage: error?.message,
     isBusy,
-    messages: agent.data.messages,
-    onCancel: requestCancellation,
+    messages,
+    onCancel: () => void stop(),
     onCopy: () => void copyArtifact(),
     onDownload: downloadArtifact,
-    onInputResponses: async (inputResponses) => {
-      cancellationRef.current = { requested: false };
-      await agent.send({ inputResponses });
-    },
     onPrompt: (prompt) => void sendPrompt(prompt),
-    onReset: () => void agent.reset(),
+    onReset: reset,
     onSubmit: (message) => void handleSubmit(message),
-    status: agent.status,
+    status,
   };
 
   return <StudioShell model={model} />;
 }
 
-function findLatestArtifact(messages: readonly EveMessage[]): Artifact | undefined {
-  for (let index = messages.length - 1; index >= 0; index -= 1) {
-    const result = messages[index]?.metadata?.result;
-    const parsed = artifactSchema.safeParse(result);
-    if (parsed.success) return parsed.data;
-  }
-  return undefined;
-}
-
 function artifactToMarkdown(artifact: Artifact): string {
-  const figures = new Map(artifact.figures.map((figure) => [figure.id, figure]));
+  const sectionStates = new Map(
+    artifact.sectionStates.map((state) => [state.sectionId, state]),
+  );
+  const figureStates = new Map(
+    artifact.figureStates.map((state) => [state.figureId, state]),
+  );
   const sections = artifact.sections
     .map((section) => {
-      const figure = section.figureId ? figures.get(section.figureId) : undefined;
+      const content = sectionStates.get(section.id)?.content ?? "";
+      const figures = section.figureIds.flatMap((figureId) => {
+        const plan = artifact.figures.find((figure) => figure.id === figureId);
+        const state = figureStates.get(figureId);
+        if (!plan || !state?.url) return [];
+        return [`![${plan.alt}](${state.url})\n\n*${plan.caption}*`];
+      });
       return [
-        `## ${section.number} — ${section.heading}`,
-        ...section.paragraphs,
-        section.pullQuote ? `> ${section.pullQuote}` : "",
-        figure ? `![${figure.alt}](${figure.url})\n\n*${figure.caption}*` : "",
+        `## ${section.eyebrow} — ${section.heading}`,
+        content,
+        ...figures,
       ]
         .filter(Boolean)
         .join("\n\n");
     })
     .join("\n\n");
 
-  return `# ${artifact.title}\n\n_${artifact.deck}_\n\n${artifact.lede.join("\n\n")}\n\n${sections}\n`;
+  return `# ${artifact.title}\n\n_${artifact.deck}_\n\n${sections}\n`;
 }
 
 function slugify(value: string): string {

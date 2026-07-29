@@ -4,7 +4,7 @@ import { AgentChat } from "@/app/_components/agent-chat";
 export const metadata: Metadata = {
   title: "Artifact Studio — Understanding Software",
   description:
-    "Create an illustrated software field guide with a writer and GPT Image 2 agent.",
+    "Create an illustrated software field guide with AI SDK inside Next.js.",
 };
 
 export default function ChatPage() {

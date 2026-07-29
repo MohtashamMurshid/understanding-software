@@ -468,6 +468,13 @@
   border-color: var(--blue);
 }
 
+.docActions button:disabled {
+  border-color: var(--line);
+  background: transparent;
+  color: color-mix(in srgb, var(--mute) 48%, transparent);
+  cursor: not-allowed;
+}
+
 .docActions svg {
   width: 12px;
 }

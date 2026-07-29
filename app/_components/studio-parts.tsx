@@ -1,11 +1,12 @@
 "use client";
 
-import type { HandleMessageStreamEvent } from "eve/client";
 import {
   ArrowUpIcon,
   CheckIcon,
   CopyIcon,
   DownloadIcon,
+  FileTextIcon,
+  ImageIcon,
   XIcon,
 } from "lucide-react";
 import {
@@ -14,6 +15,7 @@ import {
   PromptInputTextarea,
 } from "@/components/ai-elements/prompt-input";
 import { DotmSquare3 } from "@/components/ui/dotm-square-3";
+import { artifactFromMessage } from "@/lib/field-guide-message";
 import { AgentMessage } from "./agent-message";
 import styles from "./artifact-studio.module.css";
 import type { StudioModel } from "./studio-model";
@@ -28,11 +30,10 @@ export function AgentStrip({ busy }: { readonly busy: boolean }) {
   return (
     <div className={styles.agentStrip}>
       <span className={styles.agentStack}>
-        <span>O</span>
-        <span>W</span>
+        <span>A</span>
         <span>I</span>
       </span>
-      <span>Orchestrator · Writer · Image</span>
+      <span>AI SDK · Next.js route</span>
       <span className={busy ? styles.statusBusy : styles.statusReady} />
     </div>
   );
@@ -47,33 +48,89 @@ export function Conversation({ model }: { readonly model: StudioModel }) {
       </>
     );
   }
+
   return (
     <div className={styles.richActivity}>
-      {model.messages.map((message, index) => (
-        <div className={styles.messageFrame} key={message.id}>
-          <AgentMessage
-            canRespond={!model.isBusy}
-            isStreaming={
-              model.status === "streaming" && index === model.messages.length - 1
-            }
-            message={message}
-            onInputResponses={model.onInputResponses}
-          />
-          {message.metadata?.result ? (
-            <div className={styles.artifactReady}>
-              <CheckIcon />
-              <span>
-                <strong>Artifact assembled</strong>
-                <small>Document ready in the canvas</small>
-              </span>
-            </div>
-          ) : null}
-        </div>
-      ))}
-      <RunActivity events={model.events} />
-      {model.isBusy && !hasPendingActivity(model.events) ? (
+      {model.messages.map((message, index) => {
+        const artifact = artifactFromMessage(message);
+        return (
+          <div className={styles.messageFrame} key={message.id}>
+            <AgentMessage
+              isStreaming={
+                model.status === "streaming" && index === model.messages.length - 1
+              }
+              message={message}
+            />
+            {artifact ? <ArtifactActivity artifact={artifact} /> : null}
+            {artifact?.generation.phase === "complete" ? (
+              <div className={styles.artifactReady}>
+                <CheckIcon />
+                <span>
+                  <strong>Artifact assembled</strong>
+                  <small>Document ready in the canvas</small>
+                </span>
+              </div>
+            ) : null}
+          </div>
+        );
+      })}
+      {model.isBusy && !artifactFromMessage(model.messages.at(-1)!) ? (
         <WorkingIndicator />
       ) : null}
+    </div>
+  );
+}
+
+function ArtifactActivity({
+  artifact,
+}: {
+  readonly artifact: StudioModel["artifact"];
+}) {
+  const sectionStates = new Map(
+    artifact.sectionStates.map((state) => [state.sectionId, state]),
+  );
+  const figureStates = new Map(
+    artifact.figureStates.map((state) => [state.figureId, state]),
+  );
+
+  return (
+    <div className={styles.runActivity}>
+      <div className={styles.runActivityHeader}>
+        <span>Artifact plan · v{artifact.version}</span>
+        <span>{artifact.generation.phase}</span>
+      </div>
+      <div className={styles.runActivityList}>
+        {artifact.sections.map((section) => {
+          const status = sectionStates.get(section.id)?.status ?? "queued";
+          return (
+            <div className={styles.runActivityItem} key={section.id}>
+              <span className={styles.runActivityIcon}>
+                <FileTextIcon />
+              </span>
+              <span className={styles.runActivityCopy}>
+                <strong>{section.heading}</strong>
+                <small>{section.purpose}</small>
+              </span>
+              <span className={styles.runActivityStatus}>{status}</span>
+            </div>
+          );
+        })}
+        {artifact.figures.map((figure) => {
+          const status = figureStates.get(figure.id)?.status ?? "queued";
+          return (
+            <div className={styles.runActivityItem} key={figure.id}>
+              <span className={styles.runActivityIcon}>
+                <ImageIcon />
+              </span>
+              <span className={styles.runActivityCopy}>
+                <strong>Figure · {figure.id}</strong>
+                <small>{figure.purpose}</small>
+              </span>
+              <span className={styles.runActivityStatus}>{status}</span>
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 }
@@ -112,11 +169,11 @@ export function ErrorNotice({ message }: { readonly message: string | undefined 
 export function DocumentActions({ model }: { readonly model: StudioModel }) {
   return (
     <div className={styles.docActions}>
-      <button onClick={model.onCopy} type="button">
+      <button disabled={!model.canExport} onClick={model.onCopy} type="button">
         {model.copied ? <CheckIcon /> : <CopyIcon />}
         <span>{model.copied ? "Copied" : "Copy"}</span>
       </button>
-      <button onClick={model.onDownload} type="button">
+      <button disabled={!model.canExport} onClick={model.onDownload} type="button">
         <DownloadIcon />
         <span>Export .md</span>
       </button>
@@ -140,8 +197,8 @@ function Welcome({ onPrompt }: { readonly onPrompt: (prompt: string) => void }) 
       <p className={styles.overline}>CREATE AN ILLUSTRATED CHAPTER</p>
       <h1>Turn a question into a document.</h1>
       <p>
-        A writer develops the explanation while a GPT Image 2 agent creates the
-        figures. The orchestrator assembles both here.
+        One model writes the explanation and creates the illustration briefs. A
+        built-in image tool renders the figures, all inside this Next.js app.
       </p>
       <div className={styles.suggestions}>
         {SUGGESTED_PROMPTS.map((prompt) => (
@@ -162,193 +219,4 @@ function WorkingIndicator() {
       <p>The studio is working…</p>
     </div>
   );
-}
-
-type RunItemStatus = "running" | "completed" | "failed" | "rejected";
-
-type RunItem = {
-  readonly id: string;
-  readonly kind: "subagent" | "tool" | "skill";
-  readonly label: string;
-  readonly owner: string;
-  readonly status: RunItemStatus;
-};
-
-function RunActivity({
-  events,
-}: {
-  readonly events: readonly HandleMessageStreamEvent[];
-}) {
-  const items = deriveLatestRunItems(events);
-  if (items.length === 0) return null;
-
-  return (
-    <section aria-label="Agent run activity" className={styles.runActivity}>
-      <div className={styles.runActivityHeader}>
-        <span>Agent run</span>
-        <span>{items.some((item) => item.status === "running") ? "Live" : "Complete"}</span>
-      </div>
-      <div className={styles.runActivityList}>
-        {items.map((item) => (
-          <div className={styles.runActivityItem} key={item.id}>
-            <RunStatus status={item.status} />
-            <span className={styles.runActivityCopy}>
-              <strong>{item.label}</strong>
-              <small>
-                {item.kind === "subagent"
-                  ? `Subagent · ${item.owner}`
-                  : item.kind === "skill"
-                    ? `Skill · ${item.owner}`
-                    : `Tool · ${item.owner}`}
-              </small>
-            </span>
-            <span className={styles.runActivityStatus}>{item.status}</span>
-          </div>
-        ))}
-      </div>
-    </section>
-  );
-}
-
-function RunStatus({ status }: { readonly status: RunItemStatus }) {
-  if (status === "running") {
-    return (
-      <span className={styles.runActivityIcon}>
-        <DotmSquare3 aria-label="Running" dotSize={1.5} size={14} />
-      </span>
-    );
-  }
-  if (status === "completed") {
-    return (
-      <span className={styles.runActivityIcon}>
-        <CheckIcon aria-label="Completed" />
-      </span>
-    );
-  }
-  return (
-    <span className={styles.runActivityIcon}>
-      <XIcon aria-label={status === "rejected" ? "Rejected" : "Failed"} />
-    </span>
-  );
-}
-
-function hasPendingActivity(events: readonly HandleMessageStreamEvent[]): boolean {
-  return deriveLatestRunItems(events).some((item) => item.status === "running");
-}
-
-function deriveLatestRunItems(
-  events: readonly HandleMessageStreamEvent[],
-): readonly RunItem[] {
-  const latestTurnStart = events.findLastIndex(
-    (event) => event.type === "turn.started",
-  );
-  const latestEvents = latestTurnStart >= 0 ? events.slice(latestTurnStart) : events;
-  const items = new Map<string, RunItem>();
-
-  collectRunItems(latestEvents, "Orchestrator", items);
-  return [...items.values()];
-}
-
-function collectRunItems(
-  events: readonly HandleMessageStreamEvent[],
-  owner: string,
-  items: Map<string, RunItem>,
-) {
-  for (const event of events) {
-    if (event.type === "actions.requested") {
-      for (const action of event.data.actions) {
-        if (action.kind === "tool-call") {
-          items.set(action.callId, {
-            id: action.callId,
-            kind: "tool",
-            label: humanize(action.toolName),
-            owner,
-            status: "running",
-          });
-        } else if (action.kind === "subagent-call") {
-          items.set(action.callId, {
-            id: action.callId,
-            kind: "subagent",
-            label: humanize(action.subagentName),
-            owner,
-            status: "running",
-          });
-        } else if (action.kind === "remote-agent-call") {
-          items.set(action.callId, {
-            id: action.callId,
-            kind: "subagent",
-            label: humanize(action.remoteAgentName),
-            owner,
-            status: "running",
-          });
-        } else {
-          items.set(action.callId, {
-            id: action.callId,
-            kind: "skill",
-            label: "Load skill",
-            owner,
-            status: "running",
-          });
-        }
-      }
-      continue;
-    }
-
-    if (event.type === "subagent.called") {
-      const existing = items.get(event.data.callId);
-      items.set(event.data.callId, {
-        id: event.data.callId,
-        kind: "subagent",
-        label: humanize(event.data.name),
-        owner: existing?.owner ?? owner,
-        status: existing?.status ?? "running",
-      });
-      continue;
-    }
-
-    if (event.type === "subagent.started") {
-      const existing = items.get(event.data.callId);
-      items.set(event.data.callId, {
-        id: event.data.callId,
-        kind: "subagent",
-        label: humanize(event.data.subagentName),
-        owner: existing?.owner ?? owner,
-        status: existing?.status ?? "running",
-      });
-      continue;
-    }
-
-    if (event.type === "subagent.event") {
-      collectRunItems(
-        [event.data.event],
-        humanize(event.data.subagentName),
-        items,
-      );
-      continue;
-    }
-
-    if (event.type === "subagent.completed") {
-      updateRunItemStatus(items, event.data.callId, "completed");
-      continue;
-    }
-
-    if (event.type === "action.result") {
-      updateRunItemStatus(items, event.data.result.callId, event.data.status);
-    }
-  }
-}
-
-function updateRunItemStatus(
-  items: Map<string, RunItem>,
-  callId: string,
-  status: RunItemStatus,
-) {
-  const item = items.get(callId);
-  if (item) items.set(callId, { ...item, status });
-}
-
-function humanize(value: string): string {
-  return value
-    .replace(/[_-]+/g, " ")
-    .replace(/\b\w/g, (character) => character.toUpperCase());
 }

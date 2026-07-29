@@ -2,20 +2,16 @@
   "name": "understanding software",
   "version": "0.0.0",
   "type": "module",
-  "imports": {
-    "#*": "./agent/*",
-    "#evals/*": "./evals/*"
-  },
   "scripts": {
-    "build": "eve build && next build",
+    "build": "next build",
     "dev": "next dev",
-    "dev:tui": "eve dev",
-    "start": "eve build && next start",
+    "start": "next start",
     "typecheck": "tsc"
   },
   "dependencies": {
     "@ai-sdk/google": "^4.0.27",
     "@ai-sdk/openai": "^4.0.23",
+    "@ai-sdk/react": "^4.0.44",
     "@radix-ui/react-use-controllable-state": "^1.2.2",
     "@rive-app/react-webgl2": "^4.30.0",
     "@shikijs/core": "^4.1.0",
@@ -34,7 +30,6 @@
     "clsx": "^2.1.1",
     "cmdk": "^1.1.1",
     "embla-carousel-react": "^8.6.0",
-    "eve": "^0.27.12",
     "lucide-react": "^1.16.0",
     "media-chrome": "^4.19.2",
     "motion": "^12.40.0",

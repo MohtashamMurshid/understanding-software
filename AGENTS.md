@@ -1,10 +1,8 @@
-# eve Agent App
+# Next.js AI SDK App
 
-This project uses the eve framework. Before writing code, read the relevant guide
-from the installed eve package docs. In most installs, those docs are at
-`node_modules/eve/docs/`. In workspaces or local package installs, resolve the
-installed `eve` package location first and read its `docs/` directory. If
-package docs are unavailable, use https://eve.dev/docs as a fallback.
+This project runs its AI workflow inside Next.js with the Vercel AI SDK. Keep
+model calls and server-side tools in Route Handlers; do not add a separate
+agent runtime or service.
 
 <!-- BEGIN:nextjs-agent-rules -->
 # This is NOT the Next.js you know
