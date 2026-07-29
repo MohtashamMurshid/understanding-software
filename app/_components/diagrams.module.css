@@ -1,0 +1,295 @@
+/*
+ * Shared drawing conventions for the field-guide figures.
+ * Strokes are declared in device pixels so hairlines stay hairlines at any
+ * rendered size — the figures are scaled by their containers, not by viewport.
+ */
+
+.diagram {
+  display: block;
+  width: 100%;
+  height: auto;
+  color: var(--blue);
+}
+
+.diagram :is(path, ellipse, circle, rect) {
+  vector-effect: non-scaling-stroke;
+}
+
+/* Pattern tiles are tiny, so their strokes must scale with the tile. */
+.diagram pattern path {
+  vector-effect: none;
+}
+
+.frame {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 0.75;
+  opacity: 0.3;
+}
+
+.margin,
+.note,
+.leaderText,
+.leaderSub {
+  font-family: var(--font-mono);
+  fill: currentColor;
+}
+
+/* Knock the paper back out around label text so leaders can cross the artwork. */
+.note,
+.leaderText,
+.leaderSub {
+  paint-order: stroke;
+  stroke: var(--paper);
+  stroke-width: 3.5px;
+  stroke-linejoin: round;
+}
+
+.margin {
+  font-size: 8px;
+  letter-spacing: 0.16em;
+  opacity: 0.55;
+}
+
+/* Opaque so a nearer part hides the one behind it — hidden-line removal by paint order. */
+.face {
+  fill: var(--paper);
+  stroke: currentColor;
+  stroke-width: 1;
+  stroke-linejoin: round;
+}
+
+.wall {
+  fill: var(--blue-faint);
+  stroke: currentColor;
+  stroke-width: 1;
+  stroke-linejoin: round;
+}
+
+.skirt {
+  fill: var(--blue-faint);
+  stroke: currentColor;
+  stroke-width: 0.75;
+  stroke-linejoin: round;
+}
+
+.edge {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+}
+
+.hairline {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 0.6;
+  opacity: 0.6;
+}
+
+.mesh {
+  stroke: currentColor;
+  stroke-width: 0.6;
+  stroke-linejoin: round;
+  stroke-opacity: 0.42;
+}
+
+.mesh path {
+  fill: var(--tint);
+  transition: fill 140ms ease;
+}
+
+/* Material the cut plane passes through. The hatch fill is set as an attribute. */
+.cut {
+  stroke: currentColor;
+  stroke-width: 1.1;
+  stroke-linejoin: round;
+}
+
+.hatchLine {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 0.9;
+  opacity: 0.5;
+}
+
+.spring {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+  transform-box: view-box;
+  transform-origin: 300px var(--pivot);
+}
+
+.contact {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.metal {
+  fill: var(--blue-pale);
+  stroke: currentColor;
+  stroke-width: 1;
+}
+
+/* Long-dash / short-dash: the drafting convention for an axis of symmetry. */
+.centerline {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 0.75;
+  stroke-dasharray: 14 4 2 4;
+  opacity: 0.45;
+}
+
+.ghost {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 0.75;
+  stroke-dasharray: 4 5;
+  opacity: 0.4;
+}
+
+.fill {
+  fill: var(--blue-pale);
+  stroke: currentColor;
+  stroke-width: 0.6;
+}
+
+.node {
+  fill: var(--blue);
+  stroke: none;
+}
+
+.mark {
+  fill: none;
+  stroke: var(--blue);
+  stroke-width: 1;
+}
+
+/* The dashed line every exploded part is pulled apart along. */
+.axis {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 0.75;
+  stroke-dasharray: 2 6;
+  opacity: 0.5;
+}
+
+/* A path travelling through solid parts, shown the way hidden detail is drawn. */
+.trace {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1;
+  stroke-dasharray: 5 3.5;
+}
+
+.leader {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 0.85;
+}
+
+.leaderText {
+  font-size: 10px;
+  letter-spacing: 0.09em;
+}
+
+.leaderIndex {
+  opacity: 0.5;
+}
+
+.leaderSub {
+  font-size: 8.5px;
+  letter-spacing: 0.1em;
+  opacity: 0.52;
+}
+
+.note {
+  font-size: 9px;
+  font-style: italic;
+  letter-spacing: 0.06em;
+  opacity: 0.75;
+}
+
+/*
+ * Hover behaviour. Every figure responds by doing the thing it describes:
+ * the stack pulls further apart, the key presses and fires, the surface
+ * reveals the cell you are pointing at.
+ */
+
+.layer,
+.keyTravel,
+.spring,
+.contact {
+  transition:
+    transform 340ms cubic-bezier(0.22, 0.68, 0.16, 1),
+    fill 200ms ease;
+}
+
+.diagram:hover .layer {
+  transform: translateY(var(--lift));
+}
+
+/* Reading one layer at a time: the rest of the drawing steps back. */
+.diagram:has(.layer:hover) .layer:not(:hover) {
+  opacity: 0.32;
+}
+
+.layer:hover .face {
+  fill: var(--blue-faint);
+}
+
+.layer:hover .edge {
+  stroke-width: 1.9;
+}
+
+.mesh path:hover {
+  fill: var(--blue-pale);
+}
+
+.diagram:hover .mesh {
+  stroke-opacity: 0.68;
+}
+
+.diagram:hover .keyTravel {
+  transform: translateY(10px);
+}
+
+.diagram:hover .spring {
+  transform: scaleY(0.8);
+}
+
+.diagram:hover .contactLeft {
+  transform: translateX(6px);
+}
+
+.diagram:hover .contactRight {
+  transform: translateX(-6px);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .diagram:hover .trace {
+    animation: march 700ms linear infinite;
+  }
+}
+
+/* Dash period is 8.5, so one period of travel loops seamlessly. */
+@keyframes march {
+  to {
+    stroke-dashoffset: -8.5;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .layer,
+  .keyTravel,
+  .spring,
+  .contact,
+  .mesh path {
+    transition: none;
+  }
+}

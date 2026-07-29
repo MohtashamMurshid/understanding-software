@@ -2,28 +2,30 @@
 
 import type { UserContent } from "ai";
 import { Client, type HandleMessageStreamEvent } from "eve/client";
+import type { EveMessage } from "eve/react";
 import { useEveAgent } from "eve/react";
-import { AlertCircleIcon } from "lucide-react";
-import { useCallback, useRef, useState } from "react";
 import {
-  Conversation,
-  ConversationContent,
-  ConversationScrollButton,
-} from "@/components/ai-elements/conversation";
+  ArrowUpIcon,
+  BotIcon,
+  CheckIcon,
+  CopyIcon,
+  DownloadIcon,
+  FilePenLineIcon,
+  ImageIcon,
+  PlusIcon,
+  SparklesIcon,
+  XIcon,
+} from "lucide-react";
+import { useCallback, useRef, useState } from "react";
 import {
   PromptInput,
   type PromptInputMessage,
   PromptInputSubmit,
   PromptInputTextarea,
 } from "@/components/ai-elements/prompt-input";
-import { DotmSquare3 } from "@/components/ui/dotm-square-3";
-import { cn } from "@/lib/utils";
-import { AgentMessage } from "./agent-message";
-
-const AGENT_NAME = "Understanding Software";
-
-type AgentStatus = ReturnType<typeof useEveAgent>["status"];
-type CancellationState = "idle" | "requested" | "cancelling";
+import { artifactSchema, type Artifact } from "@/lib/artifact-schema";
+import { ArticleArtifact, DEMO_ARTIFACT } from "./article-artifact";
+import styles from "./artifact-studio.module.css";
 
 type Cancellation = {
   requested: boolean;
@@ -36,93 +38,39 @@ export function AgentChat() {
     new Client({ host: "", preserveCompletedSessions: true }).session(),
   );
   const cancellationRef = useRef<Cancellation>({ requested: false });
-  const [cancellationError, setCancellationError] = useState<string>();
-  const [cancellationState, setCancellationState] = useState<CancellationState>("idle");
-
-  const cancelTurn = useCallback(
-    (turnId: string) => {
-      const cancellation = cancellationRef.current;
-      if (!cancellation.requested || cancellation.sentTurnId === turnId) {
-        return;
-      }
-
-      cancellation.sentTurnId = turnId;
-      setCancellationState("cancelling");
-
-      void session.cancel({ turnId }).catch((error: unknown) => {
-        if (cancellationRef.current !== cancellation) {
-          return;
+  const [copied, setCopied] = useState(false);
+  const agent = useEveAgent({
+    session,
+    onEvent: useCallback((event: HandleMessageStreamEvent) => {
+      if (event.type === "turn.started") {
+        cancellationRef.current.turnId = event.data.turnId;
+        if (cancellationRef.current.requested) {
+          void session.cancel({ turnId: event.data.turnId });
         }
-
-        cancellation.requested = false;
-        cancellation.sentTurnId = undefined;
-        setCancellationError(toErrorMessage(error));
-        setCancellationState("idle");
-      });
-    },
-    [session],
-  );
-
-  const handleEvent = useCallback(
-    (event: HandleMessageStreamEvent) => {
-      if (event.type !== "turn.started") {
-        return;
       }
+    }, [session]),
+  });
 
-      const cancellation = cancellationRef.current;
-      cancellation.turnId = event.data.turnId;
-      cancelTurn(event.data.turnId);
-    },
-    [cancelTurn],
-  );
-
-  const agent = useEveAgent({ onEvent: handleEvent, session });
   const isBusy = agent.status === "submitted" || agent.status === "streaming";
-  const isEmpty = agent.data.messages.length === 0;
-  const latestMessage = agent.data.messages.at(-1);
-  const isAwaitingAssistant =
-    isBusy &&
-    (latestMessage?.role !== "assistant" ||
-      latestMessage.parts.every((part) => part.type === "step-start"));
-  const errorMessage = cancellationError ?? agent.error?.message;
-  const submitStatus = isBusy && cancellationState !== "idle" ? "submitted" : agent.status;
+  const artifact = findLatestArtifact(agent.data.messages) ?? DEMO_ARTIFACT;
+  const hasGeneratedArtifact = artifact !== DEMO_ARTIFACT;
 
-  const prepareTurn = () => {
+  const sendPrompt = async (message: string | UserContent) => {
     cancellationRef.current = { requested: false };
-    setCancellationError(undefined);
-    setCancellationState("idle");
-  };
-
-  const requestCancellation = () => {
-    if (!isBusy || cancellationState !== "idle") {
-      return;
-    }
-
-    const cancellation = cancellationRef.current;
-    cancellation.requested = true;
-    setCancellationError(undefined);
-    setCancellationState("requested");
-
-    if (cancellation.turnId !== undefined) {
-      cancelTurn(cancellation.turnId);
-    }
+    await agent.send({ message, outputSchema: artifactSchema });
   };
 
   const handleSubmit = async (message: PromptInputMessage) => {
     const text = message.text.trim();
     if ((text.length === 0 && message.files.length === 0) || isBusy) return;
 
-    prepareTurn();
-
     if (message.files.length === 0) {
-      await agent.send({ message: text });
+      await sendPrompt(text);
       return;
     }
 
     const parts: UserContent = [];
-    if (text.length > 0) {
-      parts.push({ text, type: "text" });
-    }
+    if (text.length > 0) parts.push({ text, type: "text" });
     for (const file of message.files) {
       parts.push({
         data: file.url,
@@ -131,116 +79,294 @@ export function AgentChat() {
         type: "file",
       });
     }
-
-    await agent.send({ message: parts });
+    await sendPrompt(parts);
   };
 
-  const composer = (
-    <PromptInput onSubmit={handleSubmit}>
-      <PromptInputTextarea placeholder="Send a message…" />
-      <PromptInputSubmit onStop={requestCancellation} status={submitStatus} />
-    </PromptInput>
-  );
+  const requestCancellation = () => {
+    if (!isBusy) return;
+    cancellationRef.current.requested = true;
+    const turnId = cancellationRef.current.turnId;
+    if (turnId) void session.cancel({ turnId });
+  };
+
+  const copyArtifact = async () => {
+    await navigator.clipboard.writeText(artifactToMarkdown(artifact));
+    setCopied(true);
+    window.setTimeout(() => setCopied(false), 1500);
+  };
+
+  const downloadArtifact = () => {
+    const blob = new Blob([artifactToMarkdown(artifact)], { type: "text/markdown" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `${slugify(artifact.title)}.md`;
+    anchor.click();
+    URL.revokeObjectURL(url);
+  };
 
   return (
-    <main className="flex h-dvh flex-col overflow-hidden bg-background text-foreground">
-      {isEmpty ? null : (
-        <header className="flex h-14 shrink-0 items-center justify-center gap-3 pl-4 pr-2">
-          <span className="flex min-w-0 items-center gap-2">
-            <span className="truncate text-muted-foreground text-sm">{AGENT_NAME}</span>
-            <StatusDot status={agent.status} />
-          </span>
+    <main className={styles.studio}>
+      <aside className={styles.sidebar}>
+        <header className={styles.sidebarHeader}>
+          <a className={styles.brand} href="/">
+            <span className={styles.brandMark}>US</span>
+            <span>Artifact studio</span>
+          </a>
+          <button
+            aria-label="Start a new document"
+            className={styles.iconButton}
+            onClick={() => void agent.reset()}
+            type="button"
+          >
+            <PlusIcon />
+          </button>
         </header>
-      )}
 
-      {errorMessage ? (
-        <div className="mx-auto w-full max-w-3xl shrink-0 px-4 pt-2 sm:px-6">
-          <div className="flex items-start gap-3 rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2.5 text-sm">
-            <AlertCircleIcon className="mt-0.5 size-4 shrink-0 text-destructive" />
-            <div>
-              <p className="font-medium">Request failed</p>
-              <p className="mt-0.5 text-muted-foreground">{errorMessage}</p>
-            </div>
-          </div>
+        <div className={styles.agentStrip}>
+          <span className={styles.agentStack}>
+            <span>O</span>
+            <span>W</span>
+            <span>I</span>
+          </span>
+          <span>Orchestrator · Writer · Image agent</span>
+          <StatusLight busy={isBusy} />
         </div>
-      ) : null}
 
-      {isEmpty ? null : (
-        <Conversation className="min-h-0 flex-1">
-          <ConversationContent className="mx-auto w-full max-w-3xl gap-6 px-4 py-6 sm:px-6">
-            {agent.data.messages.map((message, index) => (
-              <AgentMessage
-                canRespond={!isBusy}
-                isStreaming={
-                  agent.status === "streaming" && index === agent.data.messages.length - 1
-                }
-                key={message.id}
-                message={message}
-                onInputResponses={(inputResponses) => {
-                  prepareTurn();
-                  return agent.send({ inputResponses });
-                }}
-              />
-            ))}
-            {isAwaitingAssistant ? (
-              <div className="flex w-full max-w-[95%] py-1 text-muted-foreground">
-                <DotmSquare3
-                  ariaLabel={`${AGENT_NAME} is thinking`}
-                  dotSize={3}
-                  size={24}
-                />
-              </div>
-            ) : null}
-          </ConversationContent>
-          <ConversationScrollButton />
-        </Conversation>
-      )}
+        <div className={styles.timeline}>
+          {agent.data.messages.length === 0 ? (
+            <Welcome onPrompt={(prompt) => void sendPrompt(prompt)} />
+          ) : (
+            <ActivityFeed busy={isBusy} messages={agent.data.messages} />
+          )}
+        </div>
 
-      <div
-        className={cn(
-          "mx-auto w-full px-4 sm:px-6",
-          isEmpty
-            ? "flex max-w-xl flex-1 flex-col items-center justify-center gap-8 pb-[10vh]"
-            : "max-w-3xl shrink-0 pb-6",
-        )}
-      >
-        {isEmpty ? (
-          <div className="flex flex-col items-center gap-3 text-center">
-            <h1 className="font-medium text-5xl tracking-tighter">{AGENT_NAME}</h1>
+        {agent.error ? (
+          <div className={styles.error}>
+            <XIcon />
+            <span>{agent.error.message}</span>
           </div>
         ) : null}
-        <div className="w-full">{composer}</div>
-      </div>
+
+        <div className={styles.composer}>
+          <PromptInput className={styles.prompt} onSubmit={handleSubmit}>
+            <PromptInputTextarea
+              className={styles.promptTextarea}
+              placeholder="Describe the chapter you want…"
+            />
+            <div className={styles.promptFooter}>
+              <span>⌘ ↵ to send</span>
+              <PromptInputSubmit
+                className={styles.submit}
+                onStop={requestCancellation}
+                status={agent.status}
+              >
+                <ArrowUpIcon />
+              </PromptInputSubmit>
+            </div>
+          </PromptInput>
+        </div>
+      </aside>
+
+      <section className={styles.workspace}>
+        <header className={styles.workspaceHeader}>
+          <div>
+            <span className={styles.documentDot} />
+            <span>{hasGeneratedArtifact ? "Generated document" : "Live prototype"}</span>
+          </div>
+          <div className={styles.workspaceActions}>
+            <button onClick={() => void copyArtifact()} type="button">
+              {copied ? <CheckIcon /> : <CopyIcon />}
+              <span>{copied ? "Copied" : "Copy"}</span>
+            </button>
+            <button onClick={downloadArtifact} type="button">
+              <DownloadIcon />
+              <span>Export .md</span>
+            </button>
+          </div>
+        </header>
+        <div className={styles.paperScroll}>
+          <ArticleArtifact artifact={artifact} />
+        </div>
+      </section>
     </main>
   );
 }
 
-function toErrorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : "Unable to cancel the response.";
-}
-
-function StatusDot({ status }: { readonly status: AgentStatus }) {
-  const isLive = status === "submitted" || status === "streaming";
-  const tone =
-    status === "error"
-      ? "bg-destructive"
-      : isLive
-        ? "bg-emerald-500"
-        : status === "ready"
-          ? "bg-muted-foreground"
-          : "bg-muted-foreground/50";
+function Welcome({ onPrompt }: { readonly onPrompt: (prompt: string) => void }) {
+  const prompts = [
+    "How does a database index work?",
+    "What happens when I type a URL?",
+    "Explain a compiler from first principles.",
+  ];
 
   return (
-    <span className="relative flex size-1">
-      {isLive ? (
-        <span
-          className={cn(
-            "absolute inline-flex size-full animate-ping rounded-full opacity-75",
-            tone,
-          )}
-        />
-      ) : null}
-      <span className={cn("relative inline-flex size-1 rounded-full transition-colors", tone)} />
-    </span>
+    <div className={styles.welcome}>
+      <div className={styles.welcomeIcon}>
+        <SparklesIcon />
+      </div>
+      <p className={styles.overline}>CREATE AN ILLUSTRATED CHAPTER</p>
+      <h1>Turn a question into a document.</h1>
+      <p>
+        A writer develops the explanation while a GPT Image 2 agent creates the
+        figures. The orchestrator assembles both here.
+      </p>
+      <div className={styles.suggestions}>
+        {prompts.map((prompt) => (
+          <button key={prompt} onClick={() => onPrompt(prompt)} type="button">
+            {prompt}
+            <ArrowUpIcon />
+          </button>
+        ))}
+      </div>
+    </div>
   );
+}
+
+function ActivityFeed({
+  busy,
+  messages,
+}: {
+  readonly busy: boolean;
+  readonly messages: readonly EveMessage[];
+}) {
+  return (
+    <div className={styles.activity}>
+      {messages.map((message) => {
+        if (message.role === "user") {
+          const text = message.parts
+            .filter((part) => part.type === "text")
+            .map((part) => part.text)
+            .join("\n");
+          return (
+            <div className={styles.userMessage} key={message.id}>
+              <span>You</span>
+              <p>{text || "Attached reference material"}</p>
+            </div>
+          );
+        }
+
+        const textParts = message.parts.filter((part) => part.type === "text");
+        const toolParts = message.parts.filter((part) => part.type === "dynamic-tool");
+        return (
+          <div className={styles.agentActivity} key={message.id}>
+            {textParts.map((part, index) => (
+              <p className={styles.orchestratorNote} key={`${message.id}:text:${index}`}>
+                {part.text}
+              </p>
+            ))}
+            {toolParts.map((part) => (
+              <AgentStep
+                key={part.toolCallId}
+                name={part.toolName}
+                state={part.state}
+              />
+            ))}
+            {message.metadata?.result ? (
+              <div className={`${styles.agentStep} ${styles.completeStep}`}>
+                <span className={styles.stepIcon}>
+                  <CheckIcon />
+                </span>
+                <span>
+                  <strong>Artifact assembled</strong>
+                  <small>Document ready in the canvas</small>
+                </span>
+              </div>
+            ) : null}
+          </div>
+        );
+      })}
+      {busy ? (
+        <div className={styles.working}>
+          <span />
+          <span />
+          <span />
+          <p>The studio is working…</p>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function AgentStep({
+  name,
+  state,
+}: {
+  readonly name: string;
+  readonly state: string;
+}) {
+  const isWriter = name === "document_writer";
+  const isImage = name === "image_creator";
+  const isComplete = state === "output-available";
+  const Icon = isWriter ? FilePenLineIcon : isImage ? ImageIcon : BotIcon;
+  const title = isWriter
+    ? "Writer"
+    : isImage
+      ? "GPT Image 2 agent"
+      : name.replaceAll("_", " ");
+  const description = isWriter
+    ? isComplete
+      ? "Chapter draft and figure briefs complete"
+      : "Structuring and writing the chapter"
+    : isImage
+      ? isComplete
+        ? "Editorial figure rendered"
+        : "Art-directing and rendering a figure"
+      : isComplete
+        ? "Task complete"
+        : "Working";
+
+  return (
+    <div className={styles.agentStep}>
+      <span className={styles.stepIcon}>
+        {isComplete ? <CheckIcon /> : <Icon />}
+      </span>
+      <span>
+        <strong>{title}</strong>
+        <small>{description}</small>
+      </span>
+      <span className={isComplete ? styles.donePill : styles.livePill}>
+        {isComplete ? "DONE" : "LIVE"}
+      </span>
+    </div>
+  );
+}
+
+function StatusLight({ busy }: { readonly busy: boolean }) {
+  return <span className={busy ? styles.statusBusy : styles.statusReady} />;
+}
+
+function findLatestArtifact(messages: readonly EveMessage[]): Artifact | undefined {
+  for (let index = messages.length - 1; index >= 0; index -= 1) {
+    const result = messages[index]?.metadata?.result;
+    const parsed = artifactSchema.safeParse(result);
+    if (parsed.success) return parsed.data;
+  }
+  return undefined;
+}
+
+function artifactToMarkdown(artifact: Artifact): string {
+  const figures = new Map(artifact.figures.map((figure) => [figure.id, figure]));
+  const sections = artifact.sections
+    .map((section) => {
+      const figure = section.figureId ? figures.get(section.figureId) : undefined;
+      return [
+        `## ${section.number} — ${section.heading}`,
+        ...section.paragraphs,
+        section.pullQuote ? `> ${section.pullQuote}` : "",
+        figure ? `![${figure.alt}](${figure.url})\n\n*${figure.caption}*` : "",
+      ]
+        .filter(Boolean)
+        .join("\n\n");
+    })
+    .join("\n\n");
+
+  return `# ${artifact.title}\n\n_${artifact.deck}_\n\n${artifact.lede.join("\n\n")}\n\n${sections}\n`;
+}
+
+function slugify(value: string): string {
+  return value
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/(^-|-$)/g, "");
 }
