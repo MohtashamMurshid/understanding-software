@@ -4,28 +4,12 @@ import type { UserContent } from "ai";
 import { Client, type HandleMessageStreamEvent } from "eve/client";
 import type { EveMessage } from "eve/react";
 import { useEveAgent } from "eve/react";
-import {
-  ArrowUpIcon,
-  BotIcon,
-  CheckIcon,
-  CopyIcon,
-  DownloadIcon,
-  FilePenLineIcon,
-  ImageIcon,
-  PlusIcon,
-  SparklesIcon,
-  XIcon,
-} from "lucide-react";
 import { useCallback, useRef, useState } from "react";
-import {
-  PromptInput,
-  type PromptInputMessage,
-  PromptInputSubmit,
-  PromptInputTextarea,
-} from "@/components/ai-elements/prompt-input";
+import type { PromptInputMessage } from "@/components/ai-elements/prompt-input";
 import { artifactSchema, type Artifact } from "@/lib/artifact-schema";
-import { ArticleArtifact, DEMO_ARTIFACT } from "./article-artifact";
-import styles from "./artifact-studio.module.css";
+import { DEMO_ARTIFACT } from "./article-artifact";
+import type { StudioModel } from "./studio-model";
+import { StudioShell } from "./studio-shell";
 
 type Cancellation = {
   requested: boolean;
@@ -105,235 +89,23 @@ export function AgentChat() {
     URL.revokeObjectURL(url);
   };
 
-  return (
-    <main className={styles.studio}>
-      <aside className={styles.sidebar}>
-        <header className={styles.sidebarHeader}>
-          <a className={styles.brand} href="/">
-            <span className={styles.brandMark}>US</span>
-            <span>Artifact studio</span>
-          </a>
-          <button
-            aria-label="Start a new document"
-            className={styles.iconButton}
-            onClick={() => void agent.reset()}
-            type="button"
-          >
-            <PlusIcon />
-          </button>
-        </header>
+  const model: StudioModel = {
+    artifact,
+    chapterLabel: hasGeneratedArtifact ? "GENERATED CHAPTER" : "FIELD GUIDE / PROTOTYPE",
+    copied,
+    errorMessage: agent.error?.message,
+    isBusy,
+    messages: agent.data.messages,
+    onCancel: requestCancellation,
+    onCopy: () => void copyArtifact(),
+    onDownload: downloadArtifact,
+    onPrompt: (prompt) => void sendPrompt(prompt),
+    onReset: () => void agent.reset(),
+    onSubmit: (message) => void handleSubmit(message),
+    status: agent.status,
+  };
 
-        <div className={styles.agentStrip}>
-          <span className={styles.agentStack}>
-            <span>O</span>
-            <span>W</span>
-            <span>I</span>
-          </span>
-          <span>Orchestrator · Writer · Image agent</span>
-          <StatusLight busy={isBusy} />
-        </div>
-
-        <div className={styles.timeline}>
-          {agent.data.messages.length === 0 ? (
-            <Welcome onPrompt={(prompt) => void sendPrompt(prompt)} />
-          ) : (
-            <ActivityFeed busy={isBusy} messages={agent.data.messages} />
-          )}
-        </div>
-
-        {agent.error ? (
-          <div className={styles.error}>
-            <XIcon />
-            <span>{agent.error.message}</span>
-          </div>
-        ) : null}
-
-        <div className={styles.composer}>
-          <PromptInput className={styles.prompt} onSubmit={handleSubmit}>
-            <PromptInputTextarea
-              className={styles.promptTextarea}
-              placeholder="Describe the chapter you want…"
-            />
-            <div className={styles.promptFooter}>
-              <span>⌘ ↵ to send</span>
-              <PromptInputSubmit
-                className={styles.submit}
-                onStop={requestCancellation}
-                status={agent.status}
-              >
-                <ArrowUpIcon />
-              </PromptInputSubmit>
-            </div>
-          </PromptInput>
-        </div>
-      </aside>
-
-      <section className={styles.workspace}>
-        <header className={styles.workspaceHeader}>
-          <div>
-            <span className={styles.documentDot} />
-            <span>{hasGeneratedArtifact ? "Generated document" : "Live prototype"}</span>
-          </div>
-          <div className={styles.workspaceActions}>
-            <button onClick={() => void copyArtifact()} type="button">
-              {copied ? <CheckIcon /> : <CopyIcon />}
-              <span>{copied ? "Copied" : "Copy"}</span>
-            </button>
-            <button onClick={downloadArtifact} type="button">
-              <DownloadIcon />
-              <span>Export .md</span>
-            </button>
-          </div>
-        </header>
-        <div className={styles.paperScroll}>
-          <ArticleArtifact artifact={artifact} />
-        </div>
-      </section>
-    </main>
-  );
-}
-
-function Welcome({ onPrompt }: { readonly onPrompt: (prompt: string) => void }) {
-  const prompts = [
-    "How does a database index work?",
-    "What happens when I type a URL?",
-    "Explain a compiler from first principles.",
-  ];
-
-  return (
-    <div className={styles.welcome}>
-      <div className={styles.welcomeIcon}>
-        <SparklesIcon />
-      </div>
-      <p className={styles.overline}>CREATE AN ILLUSTRATED CHAPTER</p>
-      <h1>Turn a question into a document.</h1>
-      <p>
-        A writer develops the explanation while a GPT Image 2 agent creates the
-        figures. The orchestrator assembles both here.
-      </p>
-      <div className={styles.suggestions}>
-        {prompts.map((prompt) => (
-          <button key={prompt} onClick={() => onPrompt(prompt)} type="button">
-            {prompt}
-            <ArrowUpIcon />
-          </button>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function ActivityFeed({
-  busy,
-  messages,
-}: {
-  readonly busy: boolean;
-  readonly messages: readonly EveMessage[];
-}) {
-  return (
-    <div className={styles.activity}>
-      {messages.map((message) => {
-        if (message.role === "user") {
-          const text = message.parts
-            .filter((part) => part.type === "text")
-            .map((part) => part.text)
-            .join("\n");
-          return (
-            <div className={styles.userMessage} key={message.id}>
-              <span>You</span>
-              <p>{text || "Attached reference material"}</p>
-            </div>
-          );
-        }
-
-        const textParts = message.parts.filter((part) => part.type === "text");
-        const toolParts = message.parts.filter((part) => part.type === "dynamic-tool");
-        return (
-          <div className={styles.agentActivity} key={message.id}>
-            {textParts.map((part, index) => (
-              <p className={styles.orchestratorNote} key={`${message.id}:text:${index}`}>
-                {part.text}
-              </p>
-            ))}
-            {toolParts.map((part) => (
-              <AgentStep
-                key={part.toolCallId}
-                name={part.toolName}
-                state={part.state}
-              />
-            ))}
-            {message.metadata?.result ? (
-              <div className={`${styles.agentStep} ${styles.completeStep}`}>
-                <span className={styles.stepIcon}>
-                  <CheckIcon />
-                </span>
-                <span>
-                  <strong>Artifact assembled</strong>
-                  <small>Document ready in the canvas</small>
-                </span>
-              </div>
-            ) : null}
-          </div>
-        );
-      })}
-      {busy ? (
-        <div className={styles.working}>
-          <span />
-          <span />
-          <span />
-          <p>The studio is working…</p>
-        </div>
-      ) : null}
-    </div>
-  );
-}
-
-function AgentStep({
-  name,
-  state,
-}: {
-  readonly name: string;
-  readonly state: string;
-}) {
-  const isWriter = name === "document_writer";
-  const isImage = name === "image_creator";
-  const isComplete = state === "output-available";
-  const Icon = isWriter ? FilePenLineIcon : isImage ? ImageIcon : BotIcon;
-  const title = isWriter
-    ? "Writer"
-    : isImage
-      ? "GPT Image 2 agent"
-      : name.replaceAll("_", " ");
-  const description = isWriter
-    ? isComplete
-      ? "Chapter draft and figure briefs complete"
-      : "Structuring and writing the chapter"
-    : isImage
-      ? isComplete
-        ? "Editorial figure rendered"
-        : "Art-directing and rendering a figure"
-      : isComplete
-        ? "Task complete"
-        : "Working";
-
-  return (
-    <div className={styles.agentStep}>
-      <span className={styles.stepIcon}>
-        {isComplete ? <CheckIcon /> : <Icon />}
-      </span>
-      <span>
-        <strong>{title}</strong>
-        <small>{description}</small>
-      </span>
-      <span className={isComplete ? styles.donePill : styles.livePill}>
-        {isComplete ? "DONE" : "LIVE"}
-      </span>
-    </div>
-  );
-}
-
-function StatusLight({ busy }: { readonly busy: boolean }) {
-  return <span className={busy ? styles.statusBusy : styles.statusReady} />;
+  return <StudioShell model={model} />;
 }
 
 function findLatestArtifact(messages: readonly EveMessage[]): Artifact | undefined {

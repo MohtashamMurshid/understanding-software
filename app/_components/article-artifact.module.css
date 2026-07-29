@@ -1,94 +1,100 @@
 .article {
-  --paper: #f1efe7;
-  --ink: #1c1c19;
-  --red: #e64b32;
+  --blue: #1747ff;
+  --blue-pale: #dfe6ff;
+  --blue-faint: #eff2ff;
+  --paper: #ffffff;
+  --ink: #1a1a1a;
+  --mute: #7a7a7a;
+  --line: #e6e6e6;
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0;
+  padding: 56px 64px 88px;
   color: var(--ink);
-  max-width: 1080px;
-  margin: 0 auto;
-  padding: clamp(48px, 7vw, 104px) clamp(26px, 7vw, 96px) 88px;
+  background: var(--paper);
 }
 
 .masthead {
-  border-top: 1px solid var(--ink);
-  padding-top: 14px;
+  max-width: 420px;
+  margin: 0 auto 40px;
+  text-align: center;
 }
 
 .kicker {
-  margin: 0 0 clamp(72px, 9vw, 132px);
+  margin: 0 0 22px;
+  color: var(--mute);
   font-family: var(--font-mono);
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.12em;
+  font-size: 9px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
 .masthead h1 {
-  max-width: 900px;
   margin: 0;
   font-family: Georgia, "Times New Roman", serif;
-  font-size: clamp(56px, 8.8vw, 124px);
+  font-size: 34px;
   font-weight: 400;
-  letter-spacing: -0.065em;
-  line-height: 0.88;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
 }
 
 .deck {
-  max-width: 680px;
-  margin: 36px 0 50px auto;
-  font-size: clamp(18px, 2.2vw, 27px);
-  letter-spacing: -0.025em;
-  line-height: 1.28;
+  margin: 14px 0 0;
+  color: var(--ink);
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 13px;
+  letter-spacing: 0;
+  line-height: 1.45;
 }
 
 .byline {
-  display: flex;
-  justify-content: space-between;
-  gap: 16px;
-  border-top: 1px solid color-mix(in srgb, var(--ink), transparent 60%);
-  border-bottom: 1px solid color-mix(in srgb, var(--ink), transparent 60%);
-  padding: 11px 0;
-  font-family: var(--font-mono);
-  font-size: 9px;
-  letter-spacing: 0.1em;
+  display: none;
 }
 
 .lede {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: clamp(30px, 6vw, 82px);
-  margin: 84px 0;
+  gap: 14px;
+  max-width: 420px;
+  margin: 0 auto 28px;
 }
 
 .lede p,
 .sectionBody > p {
   margin: 0;
-  font-size: clamp(17px, 1.7vw, 21px);
-  letter-spacing: -0.018em;
-  line-height: 1.62;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 13px;
+  letter-spacing: 0;
+  line-height: 1.55;
+  text-align: left;
 }
 
 .dropCap::first-letter {
-  float: left;
-  padding: 5px 10px 0 0;
-  color: var(--red);
-  font-family: Georgia, "Times New Roman", serif;
-  font-size: 78px;
-  line-height: 0.72;
+  float: none;
+  padding: 0;
+  color: inherit;
+  font-size: inherit;
+  line-height: inherit;
 }
 
 .prototypeFigure,
 .figure {
-  margin: 0;
+  max-width: 420px;
+  margin: 28px auto;
 }
 
 .diagram,
 .imageFrame {
   overflow: hidden;
-  background: #dedbcf;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  background: transparent;
 }
 
 .diagram {
-  aspect-ratio: 16 / 9;
-  color: #4a4942;
+  aspect-ratio: 16 / 10;
+  color: var(--mute);
 }
 
 .diagram svg {
@@ -98,136 +104,148 @@
 }
 
 .diagramLayers path {
-  fill: #ece9df;
-  stroke: #25251f;
-  stroke-width: 1.5;
+  fill: #fafafa;
+  stroke: var(--ink);
+  stroke-width: 1.25;
 }
 
 .diagramLayers path:nth-child(2) {
-  fill: #d7d5cd;
+  fill: #f3f5ff;
 }
 
 .diagramLayers path:nth-child(3) {
-  fill: #afc2d2;
+  fill: var(--blue-pale);
 }
 
 .diagramLayers path:nth-child(4) {
-  fill: #ef5b3e;
+  fill: var(--blue);
 }
 
 .signalPath {
-  fill: #f7f3e8;
-  stroke: #1d1d19;
-  stroke-width: 3;
+  fill: var(--paper);
+  stroke: var(--blue);
+  stroke-width: 2;
 }
 
 .signalPath path {
   fill: none;
-  stroke-dasharray: 6 8;
+  stroke-dasharray: 4 6;
 }
 
 .diagramLabels {
-  fill: #1d1d19;
+  fill: var(--ink);
   font-family: var(--font-mono);
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
 }
 
 .prototypeFigure figcaption,
 .figure figcaption {
   display: grid;
-  grid-template-columns: 120px 1fr;
-  gap: 20px;
-  border-top: 1px solid var(--ink);
-  margin-top: 12px;
-  padding-top: 10px;
-  font-size: 12px;
-  line-height: 1.45;
+  grid-template-columns: 64px 1fr;
+  gap: 12px;
+  margin-top: 10px;
+  padding-top: 0;
+  border-top: 0;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 11px;
+  line-height: 1.4;
 }
 
 .prototypeFigure figcaption span,
 .figure figcaption span {
+  color: var(--mute);
   font-family: var(--font-mono);
-  font-size: 9px;
-  letter-spacing: 0.1em;
+  font-size: 8px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
 .prototypeFigure figcaption p,
 .figure figcaption p {
-  max-width: 500px;
+  max-width: none;
   margin: 0;
+  color: var(--mute);
 }
 
 .sections {
-  margin-top: 120px;
+  max-width: 420px;
+  margin: 36px auto 0;
 }
 
 .section {
-  display: grid;
-  grid-template-columns: 120px minmax(0, 1fr);
-  gap: 24px;
-  padding: 76px 0 100px;
-  border-top: 1px solid var(--ink);
+  display: block;
+  padding: 28px 0 0;
+  border-top: 0;
+}
+
+.section + .section {
+  margin-top: 8px;
+  padding-top: 28px;
+  border-top: 1px solid var(--line);
 }
 
 .sectionIndex {
   display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  padding-top: 9px;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+  color: var(--mute);
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
 .indexLine {
   display: block;
-  width: 30px;
+  width: 18px;
   height: 1px;
-  margin-top: 6px;
-  background: var(--red);
+  margin-top: 0;
+  background: var(--line);
 }
 
 .sectionBody {
-  max-width: 720px;
+  max-width: none;
 }
 
 .sectionBody h2 {
-  max-width: 680px;
-  margin: 0 0 42px;
+  max-width: none;
+  margin: 0 0 12px;
   font-family: Georgia, "Times New Roman", serif;
-  font-size: clamp(40px, 5.4vw, 72px);
+  font-size: 18px;
   font-weight: 400;
-  letter-spacing: -0.05em;
-  line-height: 0.98;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
 }
 
 .sectionBody > p + p {
-  margin-top: 24px;
+  margin-top: 14px;
 }
 
 .sectionBody blockquote {
   position: relative;
-  margin: 62px 0;
-  padding: 38px 42px 42px 72px;
-  background: var(--red);
-  color: #fff8e9;
+  margin: 22px 0;
+  padding: 0 0 0 14px;
+  border: 0;
+  border-left: 1px solid var(--blue);
+  background: transparent;
+  color: var(--ink);
   font-family: Georgia, "Times New Roman", serif;
-  font-size: clamp(27px, 3.5vw, 44px);
-  letter-spacing: -0.035em;
-  line-height: 1.08;
+  font-size: 13px;
+  font-style: italic;
+  letter-spacing: 0;
+  line-height: 1.5;
 }
 
 .sectionBody blockquote span {
-  position: absolute;
-  top: 25px;
-  left: 29px;
-  font-size: 54px;
+  display: none;
 }
 
 .figure {
-  width: min(860px, calc(100vw - 450px));
-  margin-top: 70px;
+  width: 100%;
+  margin-top: 22px;
 }
 
 .imageFrame img {
@@ -238,54 +256,45 @@
 
 .articleFooter {
   display: grid;
-  grid-template-columns: 120px 1fr;
-  gap: 24px;
-  border-top: 1px solid var(--ink);
-  padding-top: 16px;
+  grid-template-columns: 64px 1fr;
+  gap: 12px;
+  max-width: 420px;
+  margin: 40px auto 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  color: var(--mute);
   font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.08em;
+  font-size: 9px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.articleFooter span {
+  color: var(--mute);
 }
 
 .articleFooter p {
-  max-width: 460px;
+  max-width: none;
   margin: 0;
-  line-height: 1.6;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 11px;
+  line-height: 1.5;
+  text-transform: none;
+  letter-spacing: 0;
 }
 
 @media (max-width: 760px) {
   .article {
-    padding: 42px 22px 72px;
+    padding: 36px 28px 64px;
   }
 
-  .kicker {
-    margin-bottom: 76px;
-  }
-
-  .deck {
-    margin-left: 0;
-  }
-
-  .byline span:last-child {
-    display: none;
-  }
-
-  .lede {
-    grid-template-columns: 1fr;
-    margin: 60px 0;
-  }
-
-  .section {
-    grid-template-columns: 1fr;
-    gap: 22px;
-  }
-
-  .sectionIndex {
-    padding-top: 0;
-  }
-
-  .figure {
-    width: 100%;
+  .masthead,
+  .lede,
+  .sections,
+  .prototypeFigure,
+  .figure,
+  .articleFooter {
+    max-width: 100%;
   }
 
   .articleFooter {

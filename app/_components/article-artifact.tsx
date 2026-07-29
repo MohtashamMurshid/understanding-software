@@ -4,7 +4,7 @@ import type { Artifact } from "@/lib/artifact-schema";
 import styles from "./article-artifact.module.css";
 
 export const DEMO_ARTIFACT: Artifact = {
-  kicker: "A VISUAL FIELD NOTE / PROTOTYPE",
+  kicker: "1200 WORDS | UNDERSTANDING SOFTWARE",
   title: "What happens when you press a button?",
   deck: "A small physical gesture begins a relay race through glass, electricity, code, and distant machines.",
   lede: [
@@ -55,9 +55,9 @@ export function ArticleArtifact({ artifact }: { readonly artifact: Artifact }) {
         <h1>{artifact.title}</h1>
         <p className={styles.deck}>{artifact.deck}</p>
         <div className={styles.byline}>
-          <span>UNDERSTANDING SOFTWARE</span>
           <span>{artifact.readingTime}</span>
-          <span>GENERATED FIELD GUIDE</span>
+          <span>FIELD GUIDE</span>
+          <span>VOL. 01</span>
         </div>
       </header>
 
