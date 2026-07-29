@@ -8,6 +8,7 @@ import {
   type Artifact,
   type ArtifactFigureState,
   type ArtifactGenerationStatus,
+  type ArtifactSectionDelta,
   type ArtifactSectionState,
   type ArtifactStructure,
 } from "@/lib/artifact-schema";
@@ -15,6 +16,7 @@ import {
 export type FieldGuideData = {
   artifactStructure: ArtifactStructure;
   artifactSection: ArtifactSectionState;
+  artifactSectionDelta: ArtifactSectionDelta;
   artifactFigure: ArtifactFigureState;
   artifactStatus: ArtifactGenerationStatus;
 };

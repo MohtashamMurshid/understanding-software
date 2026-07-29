@@ -39,10 +39,18 @@ export function Conversation({ model }: { readonly model: StudioModel }) {
     return model.isBusy ? <WorkingIndicator /> : null;
   }
 
+  const entries = model.messages.map((message) => ({
+    artifact: artifactFromMessage(message),
+    message,
+  }));
+  const latestArtifactIndex = entries.findLastIndex(
+    ({ artifact }) => artifact !== undefined,
+  );
+
   return (
     <div className={styles.richActivity}>
-      {model.messages.map((message, index) => {
-        const artifact = artifactFromMessage(message);
+      {entries.map(({ artifact, message }, index) => {
+        const isLatestArtifact = index === latestArtifactIndex;
         return (
           <div className={styles.messageFrame} key={message.id}>
             <AgentMessage
@@ -51,8 +59,14 @@ export function Conversation({ model }: { readonly model: StudioModel }) {
               }
               message={message}
             />
-            {artifact ? <ArtifactActivity artifact={artifact} /> : null}
-            {artifact?.generation.phase === "complete" ? (
+            {artifact &&
+            isLatestArtifact &&
+            artifact.generation.phase !== "complete" ? (
+              <ArtifactActivity artifact={artifact} />
+            ) : null}
+            {artifact &&
+            isLatestArtifact &&
+            artifact.generation.phase === "complete" ? (
               <div className={styles.artifactReady}>
                 <CheckIcon />
                 <span>
@@ -82,47 +96,119 @@ function ArtifactActivity({
   const figureStates = new Map(
     artifact.figureStates.map((state) => [state.figureId, state]),
   );
+  const completedSections = artifact.sectionStates.filter(
+    (state) => state.status === "complete",
+  ).length;
+  const completedFigures = artifact.figureStates.filter(
+    (state) => state.status === "complete",
+  ).length;
+  const completedWork = completedSections + completedFigures;
+  const totalWork = artifact.sections.length + artifact.figures.length;
+  const progress = totalWork === 0 ? 0 : (completedWork / totalWork) * 100;
+  const activeWork = [
+    ...artifact.sections.flatMap((section) => {
+      const status = sectionStates.get(section.id)?.status ?? "queued";
+      return status === "streaming" || status === "error"
+        ? [
+            {
+              icon: FileTextIcon,
+              id: `section:${section.id}`,
+              label: section.heading,
+              status,
+            },
+          ]
+        : [];
+    }),
+    ...artifact.figures.flatMap((figure) => {
+      const status = figureStates.get(figure.id)?.status ?? "queued";
+      return status === "generating" || status === "error"
+        ? [
+            {
+              icon: ImageIcon,
+              id: `figure:${figure.id}`,
+              label: `Figure · ${figure.id}`,
+              status,
+            },
+          ]
+        : [];
+    }),
+  ].slice(0, 2);
+  const nextSection = artifact.sections.find(
+    (section) => sectionStates.get(section.id)?.status === "queued",
+  );
 
   return (
     <div className={styles.runActivity}>
       <div className={styles.runActivityHeader}>
-        <span>Artifact plan · v{artifact.version}</span>
-        <span>{artifact.generation.phase}</span>
+        <span>Building artifact · v{artifact.version}</span>
+        <span>
+          {completedWork}/{totalWork} ready
+        </span>
       </div>
+      <div
+        aria-label={`${completedWork} of ${totalWork} artifact parts complete`}
+        aria-valuemax={totalWork}
+        aria-valuemin={0}
+        aria-valuenow={completedWork}
+        className={styles.runProgress}
+        role="progressbar"
+      >
+        <span style={{ width: `${progress}%` }} />
+      </div>
+      <p aria-live="polite" className={styles.runActivityMessage}>
+        {artifact.generation.message}
+      </p>
       <div className={styles.runActivityList}>
-        {artifact.sections.map((section) => {
-          const status = sectionStates.get(section.id)?.status ?? "queued";
-          return (
-            <div className={styles.runActivityItem} key={section.id}>
-              <span className={styles.runActivityIcon}>
-                <FileTextIcon />
-              </span>
-              <span className={styles.runActivityCopy}>
-                <strong>{section.heading}</strong>
-                <small>{section.purpose}</small>
-              </span>
-              <span className={styles.runActivityStatus}>{status}</span>
-            </div>
-          );
-        })}
-        {artifact.figures.map((figure) => {
-          const status = figureStates.get(figure.id)?.status ?? "queued";
-          return (
-            <div className={styles.runActivityItem} key={figure.id}>
-              <span className={styles.runActivityIcon}>
-                <ImageIcon />
-              </span>
-              <span className={styles.runActivityCopy}>
-                <strong>Figure · {figure.id}</strong>
-                <small>{figure.purpose}</small>
-              </span>
-              <span className={styles.runActivityStatus}>{status}</span>
-            </div>
-          );
-        })}
+        {activeWork.map(({ icon: Icon, id, label, status }) => (
+          <div className={styles.runActivityItem} key={id}>
+            <span className={styles.runActivityIcon}>
+              <Icon />
+            </span>
+            <span className={styles.runActivityCopy}>
+              <strong>{label}</strong>
+              <small>{statusLabel(status)}</small>
+            </span>
+          </div>
+        ))}
+        {activeWork.length === 0 && nextSection ? (
+          <div className={styles.runActivityItem}>
+            <span className={styles.runActivityIcon}>
+              <FileTextIcon />
+            </span>
+            <span className={styles.runActivityCopy}>
+              <strong>{nextSection.heading}</strong>
+              <small>Preparing next section</small>
+            </span>
+          </div>
+        ) : null}
       </div>
+      <details className={styles.runOutline}>
+        <summary>
+          View outline · {artifact.sections.length}{" "}
+          {artifact.sections.length === 1 ? "section" : "sections"}
+        </summary>
+        <ol>
+          {artifact.sections.map((section) => {
+            const status = sectionStates.get(section.id)?.status ?? "queued";
+          return (
+              <li key={section.id}>
+                <span>{section.heading}</span>
+                <small>{statusLabel(status)}</small>
+              </li>
+          );
+          })}
+        </ol>
+      </details>
     </div>
   );
+}
+
+function statusLabel(status: string) {
+  if (status === "streaming") return "Writing in the document";
+  if (status === "generating") return "Rendering figure";
+  if (status === "complete") return "Ready";
+  if (status === "error") return "Needs attention";
+  return "Queued";
 }
 
 export function Composer({ model }: { readonly model: StudioModel }) {

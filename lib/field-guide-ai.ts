@@ -17,6 +17,7 @@ import {
   type ArtifactFigureState,
   type ArtifactGenerationStatus,
   type ArtifactPlanOutput,
+  type ArtifactSectionDelta,
   type ArtifactSectionPlan,
   type ArtifactSectionState,
   type ArtifactStructure,
@@ -187,6 +188,9 @@ export async function streamArtifactWorkflow({
     writeFigure(writer, state);
   }
 
+  const spotlightSectionId = structure.sections.find(
+    (section) => sectionStates.get(section.id)?.status !== "complete",
+  )?.id;
   let completedSections = countComplete(sectionStates);
   let completedFigures = countComplete(figureStates);
   let failed = false;
@@ -215,6 +219,7 @@ export async function streamArtifactWorkflow({
             previous: existingSections.get(section.id),
             section,
             signal,
+            streamDeltas: section.id === spotlightSectionId,
             structure,
             writer,
           });
@@ -342,6 +347,7 @@ async function streamSection({
   previous,
   section,
   signal,
+  streamDeltas,
   structure,
   writer,
 }: {
@@ -349,34 +355,30 @@ async function streamSection({
   previous?: ArtifactSectionState;
   section: ArtifactSectionPlan;
   signal: AbortSignal;
+  streamDeltas: boolean;
   structure: ArtifactStructure;
   writer: UIMessageStreamWriter<FieldGuideMessage>;
 }) {
   let content = "";
-  const chatTextId = `chat-section:${structure.id}:${section.id}`;
-  writeSection(writer, {
-    artifactId: structure.id,
-    sectionId: section.id,
-    status: "streaming",
-    content,
-  });
-  writer.write({ type: "text-start", id: chatTextId });
-  writer.write({
-    type: "text-delta",
-    id: chatTextId,
-    delta: `### ${section.heading}\n\n`,
-  });
+  let pendingDelta = "";
+  if (streamDeltas) {
+    writeSection(writer, {
+      artifactId: structure.id,
+      sectionId: section.id,
+      status: "streaming",
+      content,
+    });
+  }
 
   const outline = structure.sections.map(({ eyebrow, heading, purpose }) => ({
     eyebrow,
     heading,
     purpose,
   }));
-  try {
-    const result = streamText({
-      abortSignal: signal,
-      model: WRITING_MODEL,
-      prompt: `USER REQUEST:
+  const result = streamText({
+    abortSignal: signal,
+    model: WRITING_MODEL,
+    prompt: `USER REQUEST:
 ${latestRequest || "Create the artifact described by the supplied material."}
 
 ARTIFACT:
@@ -394,30 +396,35 @@ ${JSON.stringify({
 })}
 
 ${previous?.content ? `PREVIOUS VERSION TO REVISE:\n${previous.content}` : ""}`,
-      providerOptions: {
-        openai: {
-          reasoningEffort: "medium",
-        },
+    providerOptions: {
+      openai: {
+        reasoningEffort: "medium",
       },
-      system: SECTION_SYSTEM_PROMPT,
-    });
+    },
+    system: SECTION_SYSTEM_PROMPT,
+  });
 
-    for await (const delta of result.textStream) {
-      content += delta;
-      writer.write({
-        type: "text-delta",
-        id: chatTextId,
-        delta,
-      });
-      writeSection(writer, {
+  for await (const delta of result.textStream) {
+    content += delta;
+    if (!streamDeltas) continue;
+
+    pendingDelta += delta;
+    if (pendingDelta.length >= 48 || pendingDelta.includes("\n\n")) {
+      writeSectionDelta(writer, {
         artifactId: structure.id,
         sectionId: section.id,
-        status: "streaming",
-        content,
+        delta: pendingDelta,
       });
+      pendingDelta = "";
     }
-  } finally {
-    writer.write({ type: "text-end", id: chatTextId });
+  }
+
+  if (pendingDelta.length > 0) {
+    writeSectionDelta(writer, {
+      artifactId: structure.id,
+      sectionId: section.id,
+      delta: pendingDelta,
+    });
   }
 
   writeSection(writer, {
@@ -470,6 +477,17 @@ function writeSection(
     type: "data-artifactSection",
     id: `section:${data.artifactId}:${data.sectionId}`,
     data,
+  });
+}
+
+function writeSectionDelta(
+  writer: UIMessageStreamWriter<FieldGuideMessage>,
+  data: ArtifactSectionDelta,
+) {
+  writer.write({
+    type: "data-artifactSectionDelta",
+    data,
+    transient: true,
   });
 }
 

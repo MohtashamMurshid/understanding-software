@@ -54,6 +54,12 @@ export const artifactSectionStateSchema = z.object({
   error: z.string().optional(),
 });
 
+export const artifactSectionDeltaSchema = z.object({
+  artifactId: z.string().min(1),
+  sectionId: stableIdSchema,
+  delta: z.string().min(1),
+});
+
 export const artifactFigureStateSchema = z.object({
   artifactId: z.string().min(1),
   figureId: stableIdSchema,
@@ -86,6 +92,9 @@ export type ArtifactGenerationStatus = z.infer<
   typeof artifactGenerationStatusSchema
 >;
 export type ArtifactPlanOutput = z.infer<typeof artifactPlanOutputSchema>;
+export type ArtifactSectionDelta = z.infer<
+  typeof artifactSectionDeltaSchema
+>;
 export type ArtifactSectionPlan = z.infer<typeof artifactSectionPlanSchema>;
 export type ArtifactSectionState = z.infer<typeof artifactSectionStateSchema>;
 export type ArtifactStructure = z.infer<typeof artifactStructureSchema>;

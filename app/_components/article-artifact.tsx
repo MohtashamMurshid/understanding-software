@@ -98,7 +98,7 @@ function SmoothSectionContent({
 }: {
   readonly state: ArtifactSectionState;
 }) {
-  const content = useSmoothText(state.content);
+  const content = useSmoothText(state.content, state.status === "streaming");
   const blocks = content.split(/\n\s*\n/).filter(Boolean);
 
   if (state.status === "queued" && content.length === 0) {
@@ -176,7 +176,7 @@ function TextSkeleton() {
   );
 }
 
-function useSmoothText(target: string): string {
+function useSmoothText(target: string, enabled: boolean): string {
   const [displayed, setDisplayed] = useState(target);
   const displayedRef = useRef(target);
   const targetRef = useRef(target);
@@ -184,6 +184,16 @@ function useSmoothText(target: string): string {
 
   useEffect(() => {
     targetRef.current = target;
+    if (!enabled) {
+      if (frameRef.current !== null) {
+        window.cancelAnimationFrame(frameRef.current);
+        frameRef.current = null;
+      }
+      displayedRef.current = target;
+      setDisplayed(target);
+      return;
+    }
+
     if (!target.startsWith(displayedRef.current)) {
       displayedRef.current = "";
       setDisplayed("");
@@ -207,7 +217,7 @@ function useSmoothText(target: string): string {
       frameRef.current = window.requestAnimationFrame(tick);
     };
     frameRef.current = window.requestAnimationFrame(tick);
-  }, [target]);
+  }, [enabled, target]);
 
   useEffect(
     () => () => {
@@ -219,7 +229,7 @@ function useSmoothText(target: string): string {
     [],
   );
 
-  return displayed;
+  return enabled ? displayed : target;
 }
 
 function figureAspectRatio(value: ArtifactFigurePlan["aspectRatio"]) {

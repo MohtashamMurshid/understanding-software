@@ -11,9 +11,11 @@
 
 .shellIdle {
   grid-template-columns: 1fr 0fr;
-  background:
-    radial-gradient(ellipse 70% 50% at 50% 0%, var(--blue-pale), transparent 70%),
-    var(--canvas);
+  background: var(--paper);
+}
+
+.shellIdle .rail {
+  justify-content: center;
 }
 
 .shellSplit {
@@ -96,7 +98,8 @@
 
 .shellIdle .feed {
   display: flex;
-  align-items: flex-end;
+  flex: 0 0 auto;
+  align-items: center;
   justify-content: center;
   overflow: hidden;
   padding: 0 20px;
@@ -115,7 +118,7 @@
 .shellIdle .composer {
   display: flex;
   justify-content: center;
-  padding: 0 20px 18vh;
+  padding: 0 20px;
   border-top-color: transparent;
   background: transparent;
 }
@@ -236,10 +239,6 @@
 @media (max-width: 560px) {
   .workspaceHeader {
     padding: 0 14px;
-  }
-
-  .shellIdle .composer {
-    padding-bottom: 12vh;
   }
 }
 

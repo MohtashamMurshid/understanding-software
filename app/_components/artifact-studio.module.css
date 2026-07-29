@@ -280,12 +280,31 @@
   align-items: center;
   justify-content: space-between;
   padding: 8px 10px;
-  border-bottom: 1px solid var(--line);
   color: var(--mute);
   font-family: var(--font-mono);
   font-size: 8px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
+}
+
+.runProgress {
+  height: 2px;
+  background: var(--blue-pale);
+}
+
+.runProgress span {
+  display: block;
+  height: 100%;
+  background: var(--blue);
+  transition: width 240ms ease-out;
+}
+
+.runActivityMessage {
+  margin: 0;
+  padding: 11px 10px 8px;
+  color: var(--ink);
+  font-size: 10px;
+  line-height: 1.4;
 }
 
 .runActivityList {
@@ -295,7 +314,7 @@
 
 .runActivityItem {
   display: grid;
-  grid-template-columns: 18px minmax(0, 1fr) auto;
+  grid-template-columns: 18px minmax(0, 1fr);
   align-items: center;
   gap: 8px;
   min-height: 42px;
@@ -349,6 +368,51 @@
 .runActivityStatus {
   color: var(--mute);
   font-family: var(--font-mono);
+  font-size: 7px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.runOutline {
+  border-top: 1px solid var(--line);
+  color: var(--mute);
+  font-family: var(--font-mono);
+  font-size: 8px;
+}
+
+.runOutline summary {
+  padding: 9px 10px;
+  color: var(--blue);
+  cursor: pointer;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.runOutline ol {
+  display: grid;
+  gap: 7px;
+  margin: 0;
+  padding: 2px 10px 11px 28px;
+}
+
+.runOutline li {
+  padding-left: 2px;
+}
+
+.runOutline li span,
+.runOutline li small {
+  display: block;
+}
+
+.runOutline li span {
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 9px;
+}
+
+.runOutline li small {
+  margin-top: 2px;
+  color: var(--mute);
   font-size: 7px;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -488,5 +552,11 @@
     width: 28px;
     justify-content: center;
     padding: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .runProgress span {
+    transition: none;
   }
 }

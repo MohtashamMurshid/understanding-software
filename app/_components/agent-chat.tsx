@@ -1,12 +1,13 @@
 "use client";
 
 import { useChat } from "@ai-sdk/react";
-import { DefaultChatTransport } from "ai";
-import { useState } from "react";
+import { DefaultChatTransport, type DataUIPart } from "ai";
+import { useCallback, useMemo, useState } from "react";
 import type { PromptInputMessage } from "@/components/ai-elements/prompt-input";
 import type { Artifact } from "@/lib/artifact-schema";
 import {
   artifactFromMessages,
+  type FieldGuideData,
   isArtifactComplete,
   type FieldGuideMessage,
 } from "@/lib/field-guide-message";
@@ -14,9 +15,28 @@ import type { StudioModel } from "./studio-model";
 import { StudioShell } from "./studio-shell";
 
 export function AgentChat() {
+  const [liveSection, setLiveSection] = useState<LiveSection | null>(null);
   const [transport] = useState(
     () => new DefaultChatTransport<FieldGuideMessage>({ api: "/api/chat" }),
   );
+  const handleData = useCallback((part: DataUIPart<FieldGuideData>) => {
+    if (part.type === "data-artifactStructure") {
+      setLiveSection(null);
+      return;
+    }
+    if (part.type !== "data-artifactSectionDelta") return;
+
+    setLiveSection((current) => {
+      const { artifactId, delta, sectionId } = part.data;
+      if (
+        current?.artifactId === artifactId &&
+        current.sectionId === sectionId
+      ) {
+        return { ...current, content: current.content + delta };
+      }
+      return { artifactId, sectionId, content: delta };
+    });
+  }, []);
   const {
     clearError,
     error,
@@ -25,11 +45,18 @@ export function AgentChat() {
     setMessages,
     status,
     stop,
-  } = useChat<FieldGuideMessage>({ transport });
+  } = useChat<FieldGuideMessage>({
+    onData: handleData,
+    throttle: 50,
+    transport,
+  });
   const [copied, setCopied] = useState(false);
 
   const isBusy = status === "submitted" || status === "streaming";
-  const artifact = artifactFromMessages(messages) ?? null;
+  const artifact = useMemo(
+    () => withLiveSection(artifactFromMessages(messages), liveSection),
+    [liveSection, messages],
+  );
   const canExport = artifact !== null && isArtifactComplete(artifact);
 
   const sendPrompt = async (text: string) => {
@@ -92,6 +119,7 @@ export function AgentChat() {
   const reset = () => {
     if (isBusy) void stop();
     clearError();
+    setLiveSection(null);
     setMessages([]);
   };
 
@@ -114,6 +142,34 @@ export function AgentChat() {
   };
 
   return <StudioShell model={model} />;
+}
+
+type LiveSection = {
+  readonly artifactId: string;
+  readonly sectionId: string;
+  readonly content: string;
+};
+
+function withLiveSection(
+  artifact: Artifact | undefined,
+  liveSection: LiveSection | null,
+): Artifact | null {
+  if (!artifact || !liveSection || artifact.id !== liveSection.artifactId) {
+    return artifact ?? null;
+  }
+
+  return {
+    ...artifact,
+    sectionStates: artifact.sectionStates.map((state) =>
+      state.sectionId === liveSection.sectionId && state.status === "streaming"
+        ? {
+            ...state,
+            status: "streaming",
+            content: liveSection.content,
+          }
+        : state,
+    ),
+  };
 }
 
 function chapterLabelFor(
