@@ -2,13 +2,12 @@
 
 import { Badge } from "@/components/ui/badge";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { DotmSquare3 } from "@/components/ui/dotm-square-3";
 import { cn } from "@/lib/utils";
 import type { DynamicToolUIPart, ToolUIPart } from "ai";
 import {
   CheckCircleIcon,
   ChevronDownIcon,
-  CircleIcon,
-  ClockIcon,
   WrenchIcon,
   XCircleIcon,
 } from "lucide-react";
@@ -51,10 +50,14 @@ const statusLabels: Record<ToolPart["state"], string> = {
 };
 
 const statusIcons: Record<ToolPart["state"], ReactNode> = {
-  "approval-requested": <ClockIcon className="size-4 text-yellow-600" />,
-  "approval-responded": <CheckCircleIcon className="size-4 text-blue-600" />,
-  "input-available": <ClockIcon className="size-4 animate-pulse" />,
-  "input-streaming": <CircleIcon className="size-4" />,
+  "approval-requested": (
+    <DotmSquare3 ariaLabel="Awaiting tool approval" dotSize={2} size={14} />
+  ),
+  "approval-responded": (
+    <DotmSquare3 ariaLabel="Starting tool" dotSize={2} size={14} />
+  ),
+  "input-available": <DotmSquare3 ariaLabel="Tool is running" dotSize={2} size={14} />,
+  "input-streaming": <DotmSquare3 ariaLabel="Tool input is streaming" dotSize={2} size={14} />,
   "output-available": <CheckCircleIcon className="size-4 text-green-600" />,
   "output-denied": <XCircleIcon className="size-4 text-orange-600" />,
   "output-error": <XCircleIcon className="size-4 text-red-600" />,

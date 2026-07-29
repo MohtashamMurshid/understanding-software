@@ -16,6 +16,7 @@ import {
   PromptInputSubmit,
   PromptInputTextarea,
 } from "@/components/ai-elements/prompt-input";
+import { DotmSquare3 } from "@/components/ui/dotm-square-3";
 import { cn } from "@/lib/utils";
 import { AgentMessage } from "./agent-message";
 
@@ -78,6 +79,11 @@ export function AgentChat() {
   const agent = useEveAgent({ onEvent: handleEvent, session });
   const isBusy = agent.status === "submitted" || agent.status === "streaming";
   const isEmpty = agent.data.messages.length === 0;
+  const latestMessage = agent.data.messages.at(-1);
+  const isAwaitingAssistant =
+    isBusy &&
+    (latestMessage?.role !== "assistant" ||
+      latestMessage.parts.every((part) => part.type === "step-start"));
   const errorMessage = cancellationError ?? agent.error?.message;
   const submitStatus = isBusy && cancellationState !== "idle" ? "submitted" : agent.status;
 
@@ -176,6 +182,15 @@ export function AgentChat() {
                 }}
               />
             ))}
+            {isAwaitingAssistant ? (
+              <div className="flex w-full max-w-[95%] py-1 text-muted-foreground">
+                <DotmSquare3
+                  ariaLabel={`${AGENT_NAME} is thinking`}
+                  dotSize={3}
+                  size={24}
+                />
+              </div>
+            ) : null}
           </ConversationContent>
           <ConversationScrollButton />
         </Conversation>
